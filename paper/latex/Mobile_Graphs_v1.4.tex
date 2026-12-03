@@ -1,0 +1,788 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools,booktabs,tabularx,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{fancyhdr,xcolor,caption}
+\definecolor{ink}{HTML}{182C3C}
+\definecolor{accent}{HTML}{196C70}
+\definecolor{muted}{HTML}{647786}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent]{hyperref}
+\hypersetup{pdftitle={Mobile Graphs: Exact Storage--Recourse Trade-offs for Adaptive Path-Template Libraries},pdfauthor={Alessio Mattoccia},pdfsubject={Research preprint v1.4},pdfkeywords={adaptive graph computation, explicit templates, path factorization, quasi-uniformity, generalized Hamming weights}}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small Mobile Graphs}\fancyhead[R]{\small Research preprint v1.4}\fancyfoot[L]{\small Scientific preprint}\fancyfoot[R]{\small\thepage}\renewcommand{\headrulewidth}{0.35pt}\renewcommand{\footrulewidth}{0pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{1.2em}\setlength{\parskip}{1.5pt}\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}\newtheorem{proposition}[theorem]{Proposition}\newtheorem{corollary}[theorem]{Corollary}\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}\newtheorem{definition}{Definition}\newtheorem{example}{Example}
+\newcommand{\F}{\mathbb F_2}\newcommand{\Pth}{\mathsf{Path}^{+}}\newcommand{\rank}{\operatorname{rank}}\newcommand{\suppmin}{\operatorname{Min}_{\subseteq}}\newcommand{\E}{\mathbb E}\newcommand{\Prob}{\mathbb P}\newcommand{\cl}[1]{\langle #1\rangle}\newcommand{\cost}{\operatorname{cost}}
+\title{\vspace{-1.5em}\LARGE\bfseries Mobile Graphs\\[5pt]\large Exact Storage--Recourse Trade-offs for Adaptive Path-Template Libraries}
+\author{Alessio Mattoccia\\\small Independent Researcher, Italy\\\small\href{mailto:alessiomattoccia1@gmail.com}{\texttt{alessiomattoccia1@gmail.com}}\\\small\href{https://mattoccia.com}{mattoccia.com}}
+\date{Version 1.4 --- 3 December 2026\\\small Scientific preprint (no independent peer review)}
+\begin{document}
+\maketitle\thispagestyle{fancy}
+
+\begin{abstract}
+We investigate preventive storage for explicit, position-specific path-template libraries under graph revisions. The library is fixed before a revision, while a realization may choose its segment boundaries, fresh construction and wildcard assignments after learning the revision. Uniform coordinate projections suffice for a common design to attain the fully adaptive optimum. For arbitrary revision families, a projection-concentration factor bounds the advantage of adaptivity. In the concrete two-segment model, a sharp recourse threshold gives an endpoint normal form on directed acyclic graphs. Single-path scenarios reduce to bipartite vertex cover, while alternative-path scenarios reduce to hypergraph transversals. For isolated words over a finite alphabet, we determine the maximum adaptivity gap with a scenario-count cap, including overlapping endpoints. Fixed-order uniform marginals do not preclude a gap exponential in primitive path length. We give algorithms, exact complexity reductions and inherited approximation guarantees, and connect the affine one-segment case to generalized Hamming weights. These results concern slot counts in a constrained representation. We discuss how the model delineates procedure composition, retention and invalidation for adaptive federated querying. Finite checks and replay artifacts accompany the proofs. The specific characterization remains open to external priority assessment.
+\end{abstract}
+\noindent\textbf{Keywords:} path-template libraries, adaptivity gap, storage--recourse, procedural memory, quasi-uniformity, graph computation.\\
+\textbf{MSC 2020 (proposed):} 05C85, 68R10, 68Q25, 94B65.
+\section{Introduction}
+A graph can represent persistent relationships and the operations available to a request-specific computation. A derived edge can abbreviate a path while retaining its expansion and its obligations for safe reuse. We use \emph{mobile graph} for this operational abstraction. Its formal semantics are given in Appendix~\ref{app:operational}. Adaptive structures and composable fragments have long been studied.
+
+Our question is how much explicit preventive storage is needed to realize prescribed paths when the realized segment count, newly materialized slots and wildcard assignments are separately bounded. A common design fixes cuts, modes and masks before the revision. An adaptive realization may change them after observing the revision. Both use a library prepared before the revision. The ratio $\Gamma=U/M$ compares these two optima when $M$ is positive.
+
+Theorem~\ref{thm:main} shows when a common design attains the adaptive minimum. Theorem~\ref{thm:stability} bounds the gap more generally. Theorems~\ref{thm:endpoint} and~\ref{thm:hyper} give the sharp recourse threshold and the resulting covering problem for concrete two-segment realizations. Theorems~\ref{thm:extremal} and~\ref{thm:local} give the sharp scenario-capped extremum and the local-uniformity construction. Section~\ref{sec:algorithms} gives explicit-input algorithms, including a depth-four hardness reduction. Section~\ref{sec:databases} connects the formal model to typed, availability-aware procedural memory in a selective database layer. The mathematical ground of this application is the representation, reuse and revision of given procedures. It leaves discovery and end-to-end performance to empirical studies.
+
+\section{Related work and scope}
+\paragraph{Graph computation and program semantics.}
+Algebraic graph transformation formalizes rewrites and their composition \cite{ehrig}. Rule-based graph programs provide operational models for graph computation \cite{plump}. Temporal and adaptive networks treat changing connectivity and coupled state and topology \cite{holme,gross}. The model here allows a fixed primitive graph with an active computational workspace that varies across requests. Guarded composition has antecedents in Kleene algebra with tests \cite{kozen}. Self-adjusting computation couples memoization and change propagation with semantic consistency guarantees \cite{acar}. We restrict the dependency argument to finite identified expansions and specified revisions.
+
+\paragraph{Shortcuts, provenance and factorization.}
+Directed shortcuts, transitive-closure spanners and fault-tolerant subgraphs address short-hop or failure-resilient reachability \cite{bernstein,chalermsook,baswana}. Our model requires identified expansions, counts explicit positions and imposes fresh-slot and wildcard budgets. Factorized query results and provenance semirings already exploit compositional structure and distinguish derivations \cite{olteanu,green}. The minimum-support test here considers survival under deletions. Wildcards and factorization also have predecessors in partial-word combinatorics and constrained string factorization \cite{partial,monti}. Our objective compares one library across many revision words with position-specific entries and a distinct recourse budget.
+
+\paragraph{Pathlet dictionaries and adjustable optimization.}
+Chen et al.\ share pathlets across a family of trajectories and distribute a dictionary entry's contribution across trajectories that can use it in a lower-bound decomposition \cite{chenpath}. That idea already supplies the weighted charge mechanism. Here hard segment, construction and wildcard bounds combine with uniform projections to give an exact common-design characterization. Routing pathlets give a different application of composable graph fragments \cite{chiesa}. Robust and adjustable decisions, recoverability under bounded revisions and adaptivity gaps are established areas \cite{bertsimas10,bertsimas15,liebchen,kadapt}. In $K$-adaptability, $K$ counts precommitted second-stage policies. Our $k$ counts the segments in one realized path. B\"using's exact subgraph formulation \cite{busing} coincides with a special case of our concrete model: with $b=B=0$, charged activation ($\eta=0$), a segment budget at least the maximum path length, unit per-arc cost and lists containing all shortest paths of each cost scenario, unfolding stored segments to their distinct primitive arcs never increases slot cost. Conversely the selected subgraph can be stored as singleton templates. Unequal segment budgets, fresh blocks, wildcard choices or different admissibility lists change the objective or feasibility conditions.
+
+\paragraph{Coding, covering and learning.}
+Quasi-uniformity and almost-affine codes precede this work \cite{chan,quasicodes,simonis}. The one-segment coding invariant is the generalized Hamming-weight hierarchy \cite{wei}, and its matrix-input hardness follows from minimum distance \cite{vardy}. Hall deficiency and matching, the fractional covering bound and the orthogonal-array strength condition are classical \cite{schrijver,aharoni,ortharrays}. The concentration identity uses R\'enyi divergence \cite{renyi}. Our procedure-learning calculation uses occupancy in an independent-block model. General library synthesis has a much broader scope, including DreamCoder \cite{ellis}.
+
+\paragraph{Database planning.}
+System R established cost-based access path and join selection \cite{selinger}. Eddies route tuples through operators adaptively as execution conditions change \cite{eddies}. This work instead studies the preventive footprint of storing explicitly representable procedure fragments and the loss of reuse after supplied graph revisions. Its candidate contribution is the combination of exact trade-offs and boundary conditions in that model. The literature comparison gives no absolute priority claim.
+
+
+\section{The explicit-slot optimization problem}
+\label{sec:model}
+\subsection{Layered graphs and revision families}
+Let $G_n$ have vertices $v_0,\ldots,v_n$. At level $i\in[n]=\{1,\ldots,n\}$, let $\Sigma_i$ be a nonempty finite alphabet and let the parallel primitive edges $e_{i,a}:v_{i-1}\to v_i$ be indexed by $a\in\Sigma_i$. A revision is a word $x\in C\subseteq\prod_{i=1}^n\Sigma_i$, where $C$ is nonempty. The binary case has $\Sigma_i=\{0,1\}$ for every $i$. Exactly the edge $e_{i,x_i}$ is available at level $i$; the request must execute the unique surviving walk from $v_0$ to $v_n$. The primitive operations have unchanged semantics whenever available, and their guards admit the designated request. Thus the combinatorial problem concerns availability and faithful representation of the walk. It can be instantiated with identity primitives or a trace-encoding interpretation. A snapshot is fixed during the request. The word $x$ is known for the representation problem; acquiring it incurs a separate cost.
+
+A segment is a nonempty interval $I=(i,j]=\{i+1,\ldots,j\}$ of levels, of length $\ell=j-i$. A stored template on $I$ is a string in $\prod_{i\in I}(\Sigma_i\cup\{*\})$, with $*$ a fresh wildcard symbol not belonging to any alphabet. Its set $J\subseteq I$ of concrete coordinates is fixed; the remaining $w=\ell-|J|$ positions are independently assignable wildcard slots. A template matches $x$ precisely when it agrees with $x$ on $J$. Its matched expansion is then $x_I$. The same template can be reused in many revisions. Templates are position-specific, and no symbolic condition, branching program, cross-template sharing or variable-length encoding is free within a slot.
+
+\begin{definition}[Preventive library and costs]\label{def:library}
+A library $L$ is a finite set of templates, fixed before $x$ is revealed. Its preventive storage is
+\begin{equation} M(L)=\sum_{p\in L}|I(p)|.\label{eq:memory}\end{equation}
+A feasible realization of $x$ partitions $[n]$ into at most $k$ nonempty consecutive segments. Each segment is realized by exactly one of the following modes:
+\begin{enumerate}
+\item Stored ($S$): a matching library template, charging its $w$ wildcard positions to a resolution budget $B$.
+\item Dynamic ($D$): a fresh concrete segment, charging its length to a construction budget $b$; no preventive library slots are required.
+\item Direct ($A$): a single available primitive edge, allowed only under the free-direct convention; it charges neither of these two budgets.
+\end{enumerate}
+All modes count as one active edge. The two budgets are sums along the selected realization. The number of active segments is a bound on the realized path, not a bound on the total workspace or base graph. Fresh segments do not persist across revisions in this optimization problem. Define $M_C^\eta(n,k,b,B)$ to be the minimum storage of a library that serves every $x\in C$, where $\eta=0$ excludes direct activation (charged convention), and $\eta=1$ allows it. Assume $n\ge1$, $k\ge1$ and nonnegative integer $b,B$; budgets and $k$ may be capped at $n$ without affecting feasibility.
+\end{definition}
+The storage unit is a template position, not a byte or a bit. Each symbol or wildcard occupies one slot irrespective of its alphabet. Alphabet-size-dependent bit costs, shared encodings and metadata are not represented by this objective. Endpoints, pointers, indices, versions, certificates, the base graph, temporary workspace, lookup, discovery and validation costs are excluded. Both conventions are useful: $\eta=0$ counts every primitive reference used as a preventive slot or freshly materialized slot, whereas $\eta=1$ models an interpreter with already addressable primitives. These different problems must not be conflated.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,vertex/.style={circle,draw=muted,fill=white,minimum size=6mm,inner sep=0pt}]
+\foreach \i in {0,...,4}{\node[vertex] (v\i) at (1.9*\i,0) {$v_{\i}$};}
+\foreach \i/\j in {0/1,1/2,2/3,3/4}{\draw[->,muted] (v\i) to[bend left=32] node[above,sloped,inner sep=1pt] {0} (v\j);\draw[->,accent] (v\i) to[bend right=32] node[below,sloped,inner sep=1pt] {1} (v\j);}
+\node[anchor=west] at (8.15,0) {$G_4$};
+\node[draw=accent,rounded corners=2pt,inner sep=6pt] at (1.9,-1.35) {stored template $0*$};
+\node[draw=muted,rounded corners=2pt,inner sep=6pt] at (5.7,-1.35) {fresh segment $10$};
+\draw[accent,thick] (0,-.8)--(3.8,-.8);\draw[muted,thick] (3.8,-.8)--(7.6,-.8);
+\node at (3.8,-2.05) {$x=0110$, $k=2$, $B=1$, $b=2$};
+\end{tikzpicture}
+\caption{Illustrative realization of a four-level revision. Stored template $0*$ uses two preventive slots and resolves one wildcard. The second segment uses two fresh slots. All four primitive operations still execute.}
+\end{figure}
+
+\subsection{A general counting bound on acyclic paths}
+Let $k\ge1$ and let $\mathcal P$ be a nonempty finite family of nonempty source--target paths in a directed acyclic multigraph. Require each path to be representable by at most $k$ consecutive stored concrete segments. This can describe revision scenarios isolating those paths, or an explicit requirement of path rather than merely value preservation. For a full-support distribution $\mu$ on $\mathcal P$ let $\alpha(p)=\Prob_{\gamma\sim\mu}(p\text{ is a contiguous subpath of }\gamma)$ for a segment $p$.
+\begin{theorem}[Weighted lower bound; MG04]\label{thm:dag}
+Every feasible library satisfies
+\begin{equation}\label{eq:generalLB}
+M(L)\ \ge\ \E_{\gamma\sim\mu}\left[\min_{\substack{\gamma=p_1\cdots p_j\\1\le j\le k}}\ \sum_{a=1}^{j}\frac{|p_a|}{\alpha(p_a)}\right].
+\end{equation}
+\end{theorem}
+\begin{proof}
+For each full path choose one feasible factorization using $L$. In a DAG a nonempty identified subpath cannot occur twice in a single path. Thus each stored segment is used with probability at most $\alpha(p)$. Unused segments with zero $\alpha$ can be omitted from the calculation. The expected sum of the charges $|p|/\alpha(p)$ over the chosen factorization is at most $\sum_{p\in L}|p|$. Minimizing separately for each full path can only decrease that expectation.
+\end{proof}
+If the DAG is layered with all paths of length $n$ and every interval $(i,j]$ has $N_{ij}$ possible subpaths occurring with equal probability under the uniform full-path distribution, the minimum equals
+\begin{equation}\label{eq:uniformDag}
+\min_{0=i_0<\cdots<i_m=n,\ m\le k}\ \sum_{a=1}^{m}(i_a-i_{a-1})N_{i_{a-1},i_a}.
+\end{equation}
+Indeed $\alpha(p)=1/N_{ij}$ makes the minimum in \eqref{eq:generalLB} independent of the realized path. Storing all concrete subpaths in a minimizing partition attains the bound. With given $N_{ij}$, the recurrence over prefix endpoints and number of segments has $O(kn^2)$ transitions. This does not account for the work required to compute the $N_{ij}$.
+
+\begin{example}[Asymmetric topology; MG04]\label{ex:asym}
+Use two internally disjoint three-level branches from the same source to the same target, with parallel-edge multiplicities $(2,2,1)$ and $(1,2,2)$. There are four paths per branch. With $k=2$, the best common cut costs $15$ slots, whereas choosing a cut after level one on the first branch and after level two on the second costs $6+6=12$. Each branch separately has an optimum of $6$ by \eqref{eq:uniformDag}; every nonempty segment belongs to a single branch, so $12$ is optimal. A one-block common partition costs $24$. Hence common-partition optimality does not hold for arbitrary topologies.
+\end{example}
+
+
+\section{Exact storage under uniform projections}
+\label{sec:main}
+For a coordinate set $J\subseteq[n]$, let $C_J=\{x_J:x\in C\}$ and $N(J)=|C_J|$, with $N(\varnothing)=1$. Say that $C$ has \emph{uniform projections} if, for uniform $x\in C$, each $x_J$ is uniform over $C_J$ for every $J$. Every linear subspace of $\F^n$ has this property: the coordinate projection is a linear map whose nonempty fibres are cosets of its kernel. The same holds for affine translates. For $C=a+\operatorname{rowspan}_{\F}(H)$ with a binary matrix $H$ (not necessarily full row rank), define $r(J)=\dim \operatorname{pr}_J(\operatorname{rowspan} H)=\rank_{\F}(H_J)$, where $H_J$ consists of columns indexed by $J$. Then $N(J)=2^{r(J)}$. The offset $a$ does not change any projection cardinality. The uniform-projection condition is known as quasi-uniformity of the random vector \cite{chan,quasicodes}.
+
+\begin{proposition}[Binary characterization]\label{prop:affine}
+A nonempty $C\subseteq\{0,1\}^n$ has uniform projections on every coordinate subset if and only if $C$ is an affine subspace of $\F^n$.
+\end{proposition}
+\begin{proof}
+The reverse direction follows from the equal-fibre property of linear projections. For the forward direction choose an inclusion-maximal coordinate set $A\subseteq[n]$ with $C_A=\{0,1\}^A$ (the empty set is allowed). For $j\notin A$, uniformity of both projections onto $A$ and $A\cup\{j\}$ implies that each $u\in C_A$ admits the same number of possible $j$-coordinates: each projected pair $(u,x_j)$ has the same positive number of preimages in $C$. This number of possible coordinates is either one or two. Two would contradict maximality. Thus $x_j=f_j(u)$ is a Boolean function, and the full word is uniquely determined by $u=x_A$.
+
+Fix $i\in A$ and $j\notin A$. For each assignment $v$ on $A\setminus\{i\}$ there are exactly two words in $C$, corresponding to the two values of $u_i$. Uniformity on $(A\setminus\{i\})\cup\{j\}$ implies that every nonempty fibre has the same size, either one or two. Hence either the two values of $f_j$ always differ when $u_i$ is flipped, or they always agree. The Boolean difference in coordinate $i$ is therefore a constant $a_{ji}\in\F$. Starting from the all-zero input and flipping its nonzero coordinates one by one gives $f_j(u)=f_j(0)+\sum_{i\in A}a_{ji}u_i$. Consequently $C$ is the graph of an affine map over its full coordinate projection, so it is affine.
+\end{proof}
+This characterization follows also from Simonis and Ashikhmin~\cite[Proposition~3]{simonis}. With uniform binary projections, adding one coordinate multiplies the support size by either one or two, since each nonempty fibre of that projection step has the same size. Starting from the empty projection gives the power-of-two sizes that define a binary almost affine code. The argument above gives a direct proof in the uniform-projection language. Uniformity suffices for the storage theorem and may be absent from individual instances with an optimal common design.
+
+A \emph{design} $\mathcal D$ consists of a partition into $m\le k$ consecutive intervals $I_1,\ldots,I_m$, a choice of modes $(S,D,A)$ partitioning the indices, and one concrete-coordinate set $J_i\subseteq I_i$ for each stored interval. Its admissibility conditions are
+\begin{equation}\label{eq:constraints}
+\begin{split}
+&\sum_{i=1}^{m}\ell_i=n,\quad \ell_i=|I_i|\ge1,\quad m\le k,\\
+&\sum_{i\in D}\ell_i\le b,\qquad
+\sum_{i\in S}(\ell_i-|J_i|)\le B,\\
+&\ell_i=1\ (i\in A),\qquad A=\varnothing\ \text{if }\eta=0.
+\end{split}
+\end{equation}
+For a fixed design, each distinct projected pattern needs its own stored template on its interval. The corresponding library is sufficient, giving the common-design optimum
+\begin{equation}\label{eq:common-cost}
+U=\min_{\mathcal D}U_C(\mathcal D),\qquad U_C(\mathcal D)=\sum_{i\in S}\ell_i N(J_i).
+\end{equation}
+
+\begin{theorem}[Exact memory--reconfiguration trade-off; MG07--MG08]\label{thm:main}
+For any nonempty revision family $C\subseteq\prod_i\Sigma_i$ over finite alphabets, if $C$ has uniform projections, then under either activation convention,
+\begin{equation}\label{eq:main}
+\boxed{\displaystyle M_C^\eta(n,k,b,B)=\min_{\mathcal D\text{ satisfying }\eqref{eq:constraints}}\ \sum_{i\in S}\ell_i N(J_i).}
+\end{equation}
+In particular, for a binary affine family $C=a+\operatorname{rowspan}(H)$,
+\begin{equation}\label{eq:rank}
+\boxed{\displaystyle M_C^\eta(n,k,b,B)=\min_{\mathcal D}\ \sum_{i\in S}\ell_i 2^{\rank_{\F}(H_{J_i})}.}
+\end{equation}
+The minimum ranges over designs fixed across revisions, although the libraries on the left may use different factorizations, modes and wildcard positions for each $x\in C$.
+\end{theorem}
+
+\begin{proof}
+\emph{Upper bound.} Fix any admissible design. For each stored interval $I_i$ and each concrete pattern $z\in C_{J_i}$, insert a template with pattern $z$ on $J_i$ and wildcards elsewhere. Exactly $N(J_i)$ templates of length $\ell_i$ suffice for that interval. Given any $x\in C$, choose the matching stored templates, assign their wildcards from $x$, construct the dynamic intervals, and activate the direct primitives. The concatenation is the unique surviving walk, and \eqref{eq:constraints} gives feasibility. The library cost is $U_C(\mathcal D)$, so minimizing gives the upper bound. This argument requires no uniformity.
+
+\emph{Lower bound.} Let $L$ be any feasible library. For each $x\in C$, select one feasible realization, with no restriction that its design agree with those of other words. For a stored template $p$ on $I$ with concrete coordinates $J$ and pattern $z\in C_J$, put
+\[
+\alpha(p)=\Prob_{x\sim\mathrm{Unif}(C)}(x_J=z)=1/N(J).
+\]
+Templates with patterns absent from the projection never occur in a feasible realization and may be discarded. The selected realization uses a given template at most once because the intervals are nonempty and disjoint. The event that $p$ is used is contained in the event that it matches $x$. Charge $|I|/\alpha(p)=|I|N(J)$ whenever $p$ is used. Therefore
+\begin{align}
+\E_x\left[\sum_{p\text{ used from }L}\frac{|I(p)|}{\alpha(p)}\right]
+&=\sum_{p\in L}\frac{|I(p)|}{\alpha(p)}\Prob(p\text{ used})\\
+&\le\sum_{p\in L}|I(p)|=M(L).\label{eq:count}
+\end{align}
+For each individual word the charged sum equals $U_C(\mathcal D_x)$ for the design determined by the selected realization. Each design $\mathcal D_x$ is admissible and hence has cost at least $\min_{\mathcal D}U_C(\mathcal D)$. Taking the expectation in \eqref{eq:count} proves the reverse inequality. The rank identity follows by the affine-fibre argument above. No field operation is needed for the general cardinality identity.
+\end{proof}
+
+The theorem separates two issues that are easy to conflate. A library may use arbitrary revision-dependent segment boundaries and wildcard masks, but under uniform projections these additional degrees of freedom cannot improve the optimum preventive slot count over one optimal common design. This conclusion is about a specified class of explicit templates, not arbitrary compressed representations. For nonuniform $C$, \eqref{eq:main}'s right-hand side remains a constructive upper bound. A lower bound is obtained by replacing $N(J)$ with $1/\alpha(p)$ for each concrete pattern and taking a word-dependent minimum over factorizations satisfying the same budgets and activation rules. Fresh and direct segments carry zero charge. The argument is the same as in \eqref{eq:generalLB}, and the resulting lower bound can differ from the constructive upper bound.
+
+\begin{example}[Uniform projections beyond binary affine families]\label{ex:quaternary}
+Take $\Sigma_i=\{0,1,2,3\}$ and $C=\{(a,b,a+b\bmod 4):a,b\in\mathbb Z_4\}$, the code $C^\prime$ of Simonis and Ashikhmin~\cite[Example~5 and Remark~6]{simonis}. Each single-coordinate projection is uniform on four symbols; every two-coordinate projection is bijective from $C$ onto the sixteen ordered pairs. Thus all projections are uniform. Under any coordinate identification of these symbols with $\mathbb F_4$ that sends the symbol zero to the field zero, $C$ contains zero but is not linear: adding $(1,0,1)$ and $(0,1,1)$ in characteristic two gives $(1,1,0)$, which does not belong to $C$. An arbitrary coordinatewise relabelling could be translated to send the image of the zero word to zero, reducing the affine case to this same contradiction. Applying the slot theorem to this known example, for $k=1,b=0,\eta=0$ and $B=0,1,2,3$, the exact costs are respectively $48,48,12,3$ slots. These follow from projection sizes $16,16,4,1$.
+\end{example}
+
+\begin{example}[Revision-dependent modes; MG10]\label{ex:nonuniform}
+Let $C=\{001,010,100\}$, $k=3,b=1,B=0,\eta=0$. Storing the zero singleton at each of the three positions costs three slots; for any word, construct its unique one singleton dynamically. No library of cost at most two can serve all three words: each realization must use at least two stored slots, so such a library must use every one of its slots in every realization. If there are two singleton templates, each must match every word at its fixed position, which is impossible. A single length-two template likewise cannot match every word. Hence $M_C^0(3,3,1,0)=3$. In a fixed design at least two positions must be stored, and every nonempty concrete coordinate projection has at least two patterns. Its cost is at least four, attained by two stored singleton intervals and one dynamic singleton. Therefore the minimum fixed-design cost is four. This is a strict counterexample to unrestricted common-design optimality even on a chain. The same nonuniform family does have a common optimum at $k=1,b=B=0,\eta=0$: each word requires its own full concrete template.
+\end{example}
+
+\subsection{Computing the optimum}
+Let $V(i,h,d,z)$ be the optimum design cost for levels $i+1,\ldots,n$ with at most $h$ segments and remaining dynamic and wildcard budgets $d,z$. Set $V(n,h,d,z)=0$ and $V(i,0,d,z)=+\infty$ for $i<n$. For $j>i$, let $I=(i,j]$ and $\ell=j-i$. Form the options $(d',z',c)$
+\begin{align*}
+ &(\ell,0,0) &&\text{fresh},\\
+ &(0,0,0) &&\text{direct, if }\eta=1\text{ and }\ell=1,\\
+ &(0,\ell-|J|,\ell N(J)) &&\text{stored, for }J\subseteq I.
+\end{align*}
+Then the recurrence is
+\begin{equation}\label{eq:dp}
+V(i,h,d,z)=\min_{\substack{j>i,\ (d',z',c)\ d'\le d,\ z'\le z}}
+\{c+V(j,h-1,d-d',z-z')\}.
+\end{equation}
+By induction on $h$, this enumerates precisely the admissible designs on the suffix. Thus $V(0,k,b,B)=M_C^\eta$ under the theorem's hypotheses. One may recover a minimizing design by saving the minimizing choices. There are $O(nk(b+1)(B+1))$ states, with at most $O(n2^n)$ options per state by a loose bound. This is a finite exact algorithm, not a polynomial-time guarantee for arbitrary correlated families. When $B=0$ there is no need to enumerate coordinate masks; with no dynamic budget it reduces to the $O(kn^2)$ partition recurrence. These counts exclude computing projections and writing out the potentially exponential optimal library. For a matrix-encoded binary affine family, one evaluation of $N(J)$ uses Gaussian elimination and an integer of $O(n)$ bits. If $B=0$, the recurrence is polynomial in the explicitly represented matrix size and $n$, since it has only $O(n)$ fresh/stored/direct options per state and budgets can be capped at $n$. For the full independent binary family $N(J)=2^{|J|}$, only the number of wildcard positions in an interval matters: enumerate $\ell+1$ possible wildcard counts rather than $2^\ell$ masks. These are algorithms for the optimum value and a succinct optimal design; explicit output of its library can be exponential.
+
+\subsection{Coding-theoretic characterization and complexity}\label{sec:complexity}
+For a matrix $H$ with $n$ columns put $C=\operatorname{rowspan}_{\F}(H)$ and $K=\ker_{\F}(H)=C^\perp$. Here $H$ generates the revision family and is a parity-check matrix of the orthogonal code $K$; the roles must not be interchanged. Let $d_j(K)$ be the minimum size of the union of supports of a $j$-dimensional subspace of $K$, the generalized Hamming weight of Wei \cite{wei}, with $d_0(K)=0$. Write $s=n-B$.
+\begin{theorem}[One-segment weight hierarchy]\label{thm:weights}
+For $k=1$, $b=0$, $\eta=0$ and $0\le B\le n$,
+\begin{equation}\label{eq:weights}
+\boxed{M_C^0(n,1,0,B)=n\,2^{\,s-\max\{j:0\le j\le\dim K,\ d_j(K)\le s\}}.}
+\end{equation}
+The same value holds for every affine translate of $C$.
+\end{theorem}
+\begin{proof}
+The only possible realization is one stored interval covering all $n$ positions. By Theorem~\ref{thm:main} the value is $n2^{\min_{|J|\ge s}\rank(H_J)}$. Shrinking $J$ to size $s$ cannot increase rank. For $|J|=s$, the subspace $K(J)$ of codewords supported in $J$ is isomorphic to $\ker H_J$, so $\dim K(J)=s-\rank H_J$. A $j$-dimensional subcode is supported in some $J$ of size $s$ exactly when $d_j(K)\le s$ (pad its support if necessary). Hence the maximum shortened dimension over such $J$ is the maximum in \eqref{eq:weights}. Substitution proves the formula. The affine offset leaves projection sizes unchanged. At $s=0$ the convention $d_0=0$ gives cost $n$. If $K=\{0\}$ the cost is $n2^s$. At rank zero it is $n$.
+\end{proof}
+This is the classical support--nullity relation expressed in the storage objective; it is not a new definition or discovery of generalized Hamming weights. It also shows why the one-segment case alone cannot substantiate the novelty of the full multi-segment formulation.
+
+\paragraph{Interval-local weight hierarchies.} For a general design, let $K_I=\ker(H_I)$ denote the shortened dual code on the interval $I$. If $\ell=|I|$ and $w$ wildcard slots are assigned to it, apply the preceding argument within $I$ to obtain its least stored-mode cost
+\begin{equation}\label{eq:localweights}
+c_I(w)=\ell\,2^{\ell-w-\max\{j:d_j(K_I)\le\ell-w\}},
+\end{equation}
+where $0\le j\le\dim K_I$ and $d_0=0$. Since mask choices on distinct intervals have no coupling other than the total wildcard budget, the stored-mode options in \eqref{eq:dp} may be replaced by $(0,w,c_I(w))$. Thus, given all interval weight hierarchies, the remaining optimization has $O(nk(b+1)(B+1))$ states and $O(n^2)$ options per state. It is polynomial in these explicitly supplied data and capped budgets, but computing those hierarchies from $H$ may itself be hard. This separates interval-local rank selection from the global partition and resource allocation problem.
+
+\begin{theorem}[Decision complexity for matrix-encoded revisions]\label{thm:hardmain}
+Given an explicitly represented binary matrix $H$ with $n$ columns and at least one row (zero entries are allowed), integers $n,k\ge1$ and $b,B\ge0$, $\eta\in\{0,1\}$ and a nonnegative binary-encoded threshold $T$, deciding $M_{\operatorname{rowspan}(H)}^\eta(n,k,b,B)\le T$ is NP-complete. Hardness already holds for $k=1,b=0,\eta=0$, with $B$ variable and $H$ explicitly represented.
+\end{theorem}
+\begin{proof}
+Membership in NP follows from Theorem~\ref{thm:main}: the certificate is an admissible common design, not an exponentially large library. It lists at most $n$ consecutive intervals, their modes and concrete-coordinate masks, and has polynomial encoding size. Compute the ranks of the selected column submatrices by Gaussian elimination, sum the integer costs (at most $n2^n$), and compare with $T$ in binary. This verifies the budget constraints and objective in polynomial time.
+
+For hardness, take an instance of binary linear-code minimum distance, with parity-check matrix $H$ and integer $1\le s\le n$, asking whether $\ker H$ contains a nonzero word of weight at most $s$. This is NP-complete by Vardy \cite{vardy}; a generator-matrix input can be converted to parity-check form in polynomial time. If this leaves no rows, append a zero row to meet the input convention without changing the kernel. Set $k=1,b=0,\eta=0,B=n-s,T=n2^{s-1}$. These values and the matrix have polynomial encoding length. A nonzero kernel word of weight at most $s$ exists exactly when some $s$ columns of $H$ are dependent: extend its support to $s$ positions, or take the nonzero vector in the kernel of that column submatrix. By Theorem~\ref{thm:weights}, equivalently by the rank formula,
+\begin{equation}\label{eq:hardness}
+\exists z\in\ker H\setminus\{0\}:\operatorname{wt}(z)\le s
+\quad\Longleftrightarrow\quad M_C^0(n,1,0,n-s)\le n2^{s-1}.
+\end{equation}
+The reduction establishes NP-hardness and hence NP-completeness. The empty nonzero-codeword case is a no-instance of the left-hand decision and is handled by the same rank criterion.
+\end{proof}
+The input encoding is essential: this reduction does not prove NP-hardness for an explicitly enumerated list of all revision words, whose size can be exponential in the matrix description. Nor does it assert that every restricted instance or the $B=0$ case is hard. The optimum is an integer slot count; the hardness is not a wall-clock benchmark.
+
+
+\section{Stability under nonuniform revisions}\label{sec:stability}
+With parameters fixed, write $M=M_C^\eta(n,k,b,B)$ for the adaptive optimum and $U$ for the common-design minimum in \eqref{eq:common-cost}. Both libraries are selected before the revision. The two information patterns differ in when a factorization design is chosen.
+
+For a distribution $\mu$ on the finite nonempty family $C$, let $X\sim\mu$ and define
+\begin{equation}\label{eq:concentration}
+ \rho(C,\mu)=\max_{J\subseteq[n]} \bigl\{N(J)\max_{z\in C_J}\mu(X_J=z)\bigr\}.
+\end{equation}
+The count $N(J)=|C_J|$ uses the entire required family. Feasibility still includes the words to which $\mu$ assigns zero probability. Since each projected law sums to one, $\rho\ge1$.
+\begin{theorem}[Nonuniform stability; MG15]\label{thm:stability}
+For either activation convention and any admissible budgets in Definition~\ref{def:library},
+\begin{equation}\label{eq:stability}
+ M\le U\le M\min_{\mu\in\Delta(C)}\rho(C,\mu).
+\end{equation}
+In particular $M=0$ implies $U=0$. If $M>0$ the adaptivity gap $\Gamma=U/M$ lies between one and the minimized concentration.
+\end{theorem}
+\begin{proof}
+A common design supplies a feasible adaptive library. For an arbitrary feasible adaptive library $L$, fix a realization for every required word. Charge a stored template $p$ of length $\ell_p$ and concrete mask $J_p$ an amount $\ell_pN(J_p)$ when used. Each realization specifies an admissible common design, so its charge is at least $U$. Position-specific templates with nonempty disjoint segment intervals are used at most once in a realization. Use implies matching the concrete pattern $z_p$. Thus
+\[
+ U\le \mathbb{E}_\mu\sum_{p\ \mathrm{used}}\ell_pN(J_p)
+ \le\sum_{p\in L}\ell_pN(J_p)\mu(X_{J_p}=z_p)
+ \le \rho(C,\mu)M(L).
+\]
+Minimize over libraries and distributions. Compactness of the simplex and continuity of the finite maximum ensure attainment of the distributional minimum.
+\end{proof}
+For any $\mu$, let $\mu_J$ be its projected law. With the uniform law on the full required projection $C_J$ as the reference,
+\begin{equation}
+ \log_2\rho(C,\mu)=\max_J\{\log_2N(J)-H_\infty(\mu_J)\}
+                  =\max_J D_\infty(\mu_J\Vert\operatorname{Unif}(C_J)),
+\end{equation}
+where $H_\infty(\mu_J)=-\log_2\max_z\mu_J(z)$ and $D_\infty$ is R\'enyi divergence \cite{renyi}. Minimizing this identity gives the logarithm of the optimized factor in \eqref{eq:stability}. Uniform $\mu$ need not minimize the factor: for $C=\{000,001,010\}$ it gives $4/3$, whereas probabilities $1/5,2/5,2/5$ give $6/5$. If $\mu(000)=x$, one-coordinate marginals and the full projection give respective lower bounds $1+x$ and $3(1-x)/2$, proving optimality at $x=1/5$. The full-coordinate projection forces uniform $\mu$ whenever the optimized all-coordinate factor is one. Equality then holds precisely for quasi-uniform families. This characterizes the bound, while $\Gamma=1$ can also hold outside that class. Restricting the maximum to admissible stored masks can sharpen the bound. On explicit words, the optimization is a linear program in the word masses and an upper bound on projection cell masses scaled by $N(J)$; its constraint family can be exponential in $n$.
+
+\section{A sharp endpoint normal form on directed acyclic graphs}\label{sec:endpoint}
+Take a finite directed acyclic multigraph with distinct endpoints $s_0,t_0$. An instance gives a finite nonempty scenario set $\Omega$, each with a nonempty explicit list $P_\sigma$ of admissible $s_0$--$t_0$ paths of common integer length $n\ge2$. Paths consist of identified primitive edges. For deletion-generated lists the listed paths must survive their deletions. The objective requires one entire listed path per scenario. The realization employs at most two nonempty consecutive segments, concrete stored subpaths cost their lengths, and the fresh construction budget is an integer $0\le b<n$. Here $B=0$ and $\eta=0$; no wildcard or free direct mode is available. Put $m=n-b$. The scenario and its lists are given at realization time.
+
+\begin{theorem}[Endpoint normal form and its sharp universal threshold; MG14, MG16, MG18]\label{thm:endpoint}
+If $b\ge\lfloor n/2\rfloor$, every feasible library can be replaced at no greater cost by one containing only length-$m$ prefixes or suffixes. For each $0\le b<\lfloor n/2\rfloor$ there is a binary layered instance in which every endpoint-only library is suboptimal.
+\end{theorem}
+\begin{proof}
+A fresh segment leaves at least $n-b$ stored edges; with two stored segments the longer has length at least $\lceil n/2\rceil\ge m$. A single full segment must be stored. Every stored segment in such a realization touches an endpoint. Transform the library once: replace eligible long entries touching $s_0$ by their length-$m$ prefixes and the remaining eligible long entries touching $t_0$ by their suffixes. In particular a full path maps to its prefix. Drop other entries and remove duplicates. The cost cannot increase. Each formerly feasible realization supplies at least one of these endpoint blocks; building the remaining $b$ edges in a single fresh segment realizes the same path.
+
+For sharpness take all binary words of length $n$, with each isolated in its scenario. At $b=0$ endpoint-only storage must retain every full word. For positive $b$ below the threshold the compatibility graph of endpoint blocks contains a perfect matching of $2^m$ edges: the words $(u,z,u)$, with $|u|=b$ and $|z|=n-2b$, match prefixes $(u,z)$ to suffixes $(z,u)$. At least one endpoint per matching edge is required. All prefixes suffice. In either case the restricted cost is $m2^m$. Set $a=\lfloor n/2\rfloor$ and $c=\lceil n/2\rceil$. A feasible two-block library stores all variants of both balanced consecutive blocks at cost $a2^a+c2^c$, strictly less than $m2^m\ge(c+1)2^{c+1}>n2^c$.
+\end{proof}
+In the normal-form regime $b>0$. Length-$m$ prefix and suffix identities are disjoint classes because a proper subpath cannot visit both endpoints in an acyclic full path. The assertion includes the odd-length overlap regime. A length-one instance in the charged concrete model is solved by fresh execution if budget permits, and by storing its requisite primitive edges otherwise.
+
+\begin{theorem}[Exact hypergraph representation; MG16]\label{thm:hyper}
+In the normal-form regime $b\ge\lfloor n/2\rfloor$, define
+\[
+ H_\sigma=\bigcup_{p\in P_\sigma}\{\operatorname{pref}_m(p),\operatorname{suff}_m(p)\}.
+\]
+For the hypergraph on the union of these edges, with transversal number $\tau(H)$, the optimum satisfies $M=m\tau(H)$. Each hyperedge contains at most $r$ vertices from each side when $r=\max_\sigma|P_\sigma|$.
+\end{theorem}
+\begin{proof}
+An endpoint library can serve a scenario exactly when it contains an endpoint of a listed path. The remaining $b$ edges can be built fresh. A transversal is therefore necessary and sufficient, at uniform cost $m$ per vertex.
+\end{proof}
+For multiple admissible paths, a common design fixes segment lengths and modes, while the path may be chosen separately for each scenario. Its optimum is $m$ times the smaller one-sided transversal number. A feasible common design has a long stored endpoint on a side determined by its lengths and modes, independent of the chosen paths. Truncate the entries used on that side. Conversely a one-sided cover supports a common endpoint/fresh design.
+
+\begin{corollary}[Isolated paths and matching; MG14, MG15]\label{cor:matching}
+In the same normal-form regime with one required path per scenario, let $H$ have occupied sides $P,S$ of sizes $p,s$ and matching number $\nu(H)$. Then
+\begin{equation}
+ M=m\nu(H),\qquad U=m\min(p,s),\qquad \Gamma=\min(p,s)/\nu(H).
+\end{equation}
+For a smaller side $L_0$ of size $r_0$, let $\delta=\max_{A\subseteq L_0}(|A|-|N_H(A)|)$. Then $\Gamma=r_0/(r_0-\delta)$, and $\Gamma=1$ exactly when a matching saturates a smaller side.
+\end{corollary}
+\begin{proof}
+K\H{o}nig's theorem gives the minimum cover size. A one-sided cover must contain every occupied vertex on its side. Hall deficiency gives maximum matching size $r_0-\delta$: adding $\delta$ common dummy neighbors allows saturation by Hall's theorem and removing dummy matches loses at most $\delta$ matches. A deficient set gives the reverse bound \cite{schrijver}. At least one edge is present.
+\end{proof}
+Constructing occupied endpoint identities and finding a maximum matching and corresponding minimum cover is polynomial in the explicit list length.
+
+\section{Sharp extremal adaptivity gaps}\label{sec:extrema}
+Consider layered words over an alphabet of size $q\ge2$ in the isolated-path normal-form regime. When $b\ge\lceil n/2\rceil$, the endpoint intervals are disjoint. Every bipartite graph on subsets of $\Sigma^m$ can be realized by fixing any unused middle coordinates. When $n=2b+1$, one coordinate overlaps and compatibility partitions the ambient graph into $q$ complete bipartite components of size $q^b$ per side. In each regime a subgraph is realized by one compatible word per edge. An arbitrary family can contain distinct words giving the same edge if unused coordinates exist.
+
+\begin{theorem}[Sharp gap with an explicit scenario cap; MG14, MG18, MG20]\label{thm:extremal}
+For positive integer $R$, let $\Gamma_{\max}(R)$ be the maximum over nonempty families of at most $R$ words. Put $D=q^{n-b}-1$ in the disjoint case and $D=q^b$ in the one-coordinate overlap case. Then
+\begin{equation}\label{eq:cap}
+ \Gamma_{\max}(R)=\max\!\left\{1,\frac{1+\min(D,\lfloor R/2\rfloor)}2\right\}.
+\end{equation}
+The corresponding unrestricted maxima are $q^{n-b}/2$ and $(q^b+1)/2$.
+\end{theorem}
+\begin{proof}
+Write $\tau=\nu(H)$ and $e=|E(H)|\le R$. When $\tau=1$ a cover consisting of one vertex implies $\Gamma=1$. Otherwise $\tau\ge2$. In the disjoint case $\min(p,s)\le q^m$, giving $\Gamma\le q^m/2$. In the overlap case the maximum degree is $q^b$. Every occupied vertex outside a minimum cover touches it, so $p+s\le(q^b+1)\tau$. This gives $\Gamma\le(q^b+1)/2$. Independently, distinct vertices outside the cover require distinct incident edges to the cover, whence $p+s-\tau\le e$. Thus
+\[
+ \Gamma\le\frac{\lfloor(R+\tau)/2\rfloor}{\tau}\le\frac{1+\lfloor R/2\rfloor}{2}.
+\]
+For $R=2a$ the second inequality uses $\tau\ge2$. For $R=2a+1$, even $\tau$ gives the same bound, and odd $\tau\ge3$ gives at most $1/2+(a+1/2)/3\le(1+a)/2$ since $a\ge1$.
+
+Let $d=\min(D,\lfloor R/2\rfloor)$. If $d=0$ use one word. Otherwise use two vertex-disjoint $d$-leaf stars centered on opposite sides. In the disjoint case each side has room for $d+1$ vertices. In the overlap case put the stars in different overlap classes and use $d\le q^b$. The $2d$ edges give $2d$ representative words, $p=s=d+1$ and $\tau=2$, attaining the formula. Taking $d=D$ gives the uncapped values.
+\end{proof}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[vertex/.style={circle,draw=muted,fill=white,minimum size=5mm,inner sep=0pt}]
+\foreach \i in {0,1,2,3}{
+  \node[vertex] (u\i) at (0,-.7*\i) {$u_{\i}$};
+  \node[vertex] (v\i) at (4,-.7*\i) {$v_{\i}$};
+}
+\foreach \i in {1,2,3}{\draw[accent,thick] (u0)--(v\i);\draw[muted,thick] (u\i)--(v0);}
+\node[above] at (u0.north){Prefix side};
+\node[above] at (v0.north){Suffix side};
+\end{tikzpicture}
+\caption{Two opposite stars attain the scenario-capped gap for three leaves apiece. Six words require four endpoints under a common side and two under adaptive choice.}
+\end{figure}
+The bound can grow exponentially in primitive path length for fixed alphabet, and is at most linear in the explicit number of scenarios. It is a slot-count separation. With overlap and $n=3,q=2,b=1$ the maximum is $3/2$, whereas the disjoint formula would give $2$.
+
+\begin{example}[A simple exponential family; MG13--MG14]\label{ex:stars}
+For $n=2m$, $b=m$ and binary words, let $C=(\{0^m\}\times\F^m)\cup(\F^m\times\{0^m\})$. This corresponds to two stars sharing their center edge. Here $p=s=2^m$, $\nu=2$, $M=2m$, and $U=m2^m$. The $2^{m+1}-1$ listed scenarios give the uncapped extremum.
+\end{example}
+
+\subsection{Local uniformity and global adaptivity}
+A family is $t$-wise uniform if its uniform law has full-product uniform marginals on every subset of at most $t$ coordinates, the orthogonal-array strength condition \cite{ortharrays}.
+\begin{theorem}[Exponential gap with prescribed local uniformity; MG15]\label{thm:local}
+For $t,g\ge1$ and $q\ge2$, a $t$-wise uniform family exists with $n=2g(t+1)$, $k=2$, $b=n/2$, $B=0$, $\eta=0$ and $\Gamma=q^g/2$.
+\end{theorem}
+\begin{proof}
+Take $m=g(t+1)$ and identify the alphabet with $\mathbb Z/q\mathbb Z$. Divide $[m]$ into $g$ groups of size $t+1$ and let $A$ consist of words of sum zero in each group. Then $|A|=q^{m-g}$ and $|A^c|\ge|A|$. Fix an assignment on at most $t$ coordinates. Every group retains a free coordinate whose value is determined uniquely by the others. The number of completions is independent of the assignment in $A$, and subtraction from the full product yields the same property for $A^c$.
+Set $C=(A\times A^c)\cup(A^c\times A)$. In each rectangle, projection onto a total of at most $t$ coordinates is uniform on the full product by independence of the halves. The mixture preserves those marginals. Its endpoint graph has two disjoint complete rectangles and $\nu=2|A|$, with all $q^m$ vertices occupied on each side. Apply Corollary~\ref{cor:matching}.
+\end{proof}
+The construction is an existence result. For $q=2,g=1$ the ratio is one. For fixed $t,q$ it grows exponentially with $n$ as $g$ increases.
+
+\subsection{Endpoint concentration as a weighted cover}
+For the isolated-word endpoint model set $\rho_E(\mu)=\max\{p\max_u\mu_P(u),s\max_v\mu_S(v)\}$, where $\mu_P,\mu_S$ are the endpoint laws. Let $w^*$ be the minimum over covers $T$ of $|T\cap P|/p+|T\cap S|/s$.
+\begin{proposition}[Endpoint concentration duality; MG18]\label{prop:flow}
+The optimized endpoint factor is $\min_\mu\rho_E(\mu)=1/w^*$. When $p=s$, it equals $\Gamma$. In general it is an upper bound, which can be strict.
+\end{proposition}
+\begin{proof}
+Every distribution on occupied edges lifts to words. Use the standard flow network with capacities $1/p$ from the source to each prefix, $1/s$ from each suffix to the sink and greater than one on compatibility edges. A minimum cut has capacity at most one, crosses no compatibility edges and corresponds to a vertex cover of weight $w^*$. Normalize a maximum flow of value $w^*$ to a probability distribution to obtain $\rho_E\le1/w^*$. Conversely all edge mass meets any cover, and adding vertex marginals over the cover gives $1\le \rho_E(\mu)w(T)$. The equality for balanced sides follows from $w^*=\tau/p$. Generally $w^*\le\tau/\min(p,s)$, giving the bound. For strictness take $p=2,s=3$ with edges $u_1v_1,u_1v_2,u_1v_3,u_2v_1$. Here $\Gamma=1$ and the cover $\{u_1,v_1\}$ has weight $5/6$.
+\end{proof}
+For $C=\{001,010,100\}$, $k=2,b=2,B=0,\eta=0$, the balanced endpoint matching gives $\Gamma=1$ but $\min_\mu\rho(C,\mu)=4/3$. Some coordinate has probability at least $2/3$ of zero since the sum of the three probabilities of one is one; uniform masses attain $4/3$ and larger projections are injective.
+
+
+\section{Alternative paths, algorithms and complexity}\label{sec:algorithms}
+\subsection{Hardness with two paths per scenario}
+\begin{theorem}[Hitting-set equivalence on depth-four graphs; MG16--MG17]\label{thm:depth}
+With explicit lists in the normal-form regime, the memory decision problem is NP-complete even on simple directed acyclic graphs of path length four, $k=2,b=2,B=0,\eta=0$ and exactly two paths per scenario. Any nonempty Hitting Set instance with nonempty sets $A_\sigma$ has a polynomial realization in this graph class with $|A_\sigma|$ paths per scenario, where $M=2\,\operatorname{OPT}_{\mathrm{HS}}$. The reduction preserves approximation ratios and the parameter counting stored endpoint blocks.
+\end{theorem}
+\begin{proof}
+Create one two-edge prefix $s_0\to u\to v$ per universe element $u$, and one private two-edge suffix $v\to w_\sigma\to t_0$ per set. Intermediate vertices are distinct except for $v$. In scenario $\sigma$, keep precisely the prefixes numbered by $A_\sigma$ and the private suffix. This is a deletion scenario with exactly $|A_\sigma|$ surviving paths. In the hypergraph of Theorem~\ref{thm:hyper}, any chosen private suffix covers only its own scenario, so replace it by an arbitrary prefix indexed by that nonempty set and remove duplicates. The resulting prefix-only cover is a hitting set of no greater cardinality. A hitting set gives the converse cover at two slots per block. Two-element sets are the edges of a Vertex Cover instance \cite{karp}. A finite endpoint cover is a polynomial certificate checked against the lists. The transformation preserves the threshold in blocks. A hitting set maps to a library with the same ratio to optimum. Reverse extraction gives a hitting set of no worse ratio.
+\end{proof}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[vertex/.style={circle,draw=muted,fill=white,minimum size=6mm,inner sep=0pt},>=Stealth]
+\node[vertex] (s) at (0,0) {$s_0$};
+\node[vertex] (v) at (4.4,0) {$v$};
+\node[vertex] (t) at (8.8,0) {$t_0$};
+\foreach \i/\y in {1/.8,2/0,3/-.8}{
+ \node[vertex] (u\i) at (2.2,\y) {$u_\i$};
+ \draw[->,accent] (s)--(u\i);\draw[->,accent] (u\i)--(v);
+}
+\foreach \i/\y in {1/.5,2/-.5}{
+ \node[vertex] (w\i) at (6.6,\y) {$w_\i$};
+ \draw[->,muted] (v)--(w\i);\draw[->,muted] (w\i)--(t);
+}
+\node at (2.2,-1.35) {Element prefixes};
+\node at (6.6,-1.35) {Private suffixes};
+\end{tikzpicture}
+\caption{Depth-four realization of Hitting Set. A scenario retains the prefixes in its set and its private suffix.}
+\end{figure}
+The polynomial single-path case and Theorem~\ref{thm:depth} identify a complexity change under fixed budgets. Other budgets require separate analysis.
+
+\begin{example}[Two paths on simple DAGs; MG16]\label{ex:diamonds}
+A chain of $2g+1$ diamonds, $g\ge1$, has $6g+4$ vertices, $8g+4$ edges and path length $4g+2$. Each diamond offers two internally disjoint two-edge paths between successive junctions. Set $b=2g+2$, $m=2g$. First and last $g$ diamonds encode the endpoints of Example~\ref{ex:stars} with block length $g$. For each of its endpoint pairs retain the indicated exterior branches and both central branches. The two paths in a scenario share their endpoint blocks, hence the endpoint graph is unchanged. Therefore $M=4g$, $U=2g2^g$, and $\Gamma=2^{g-1}=2^{(|V|-10)/6}$. The explicit scenario count is $2^{g+1}-1$.
+\end{example}
+
+\subsection{Approximation and fractional covers}
+Let $r=\max_\sigma|P_\sigma|$ and $s_1=|\Omega|$. Relax the endpoint cover by minimizing $\sum_v x_v$ over $x_v\ge0$ and $\sum_{v\in H_\sigma}x_v\ge1$. Write $\tau_f$ for the optimum. The following bound is a specialization of the generalized partitioned-hypergraph theorem of Aharoni, Holzman and Krivelevich \cite{aharoni}.
+\begin{proposition}[Factor-$r$ rounding and tight integrality-gap supremum; MG17]\label{prop:round}
+A library of cost at most $rM$ can be found in polynomial time with explicit lists. The supremum of $\tau/\tau_f$ is $r$ for each fixed $r\ge1$, even on simple depth-four realizations.
+\end{proposition}
+\begin{proof}
+For $t\in(0,1)$ take prefix vertices with $x_v\ge t/r$ and suffix vertices with $x_v\ge(1-t)/r$. An uncovered hyperedge has fewer than $t$ units of mass on its prefix side and fewer than $1-t$ on its suffix side, a contradiction. A uniform $t$ selects each vertex with probability at most $rx_v$. Test the intervals between the finitely many rational breakpoints of these threshold sets and take a smallest set to obtain the factor deterministically.
+
+For tightness realize all $r$-subsets of an $N$-element universe, $N\ge r$, with private suffixes. Its integral optimum is $N-r+1$. The fractional assignment $1/r$ on prefixes and zero on suffixes costs $N/r$. The dual assigns $1/\binom{N-1}{r-1}$ to every constraint, feasible since each prefix belongs to $\binom{N-1}{r-1}$ constraints and each private suffix to one. The dual value is $N/r$. Thus $\tau/\tau_f=r(1-(r-1)/N)$ tends to $r$. For $r>1$ this construction establishes a supremum.
+\end{proof}
+Greedy Set Cover gives the factor $H_d=\sum_{i=1}^{d}1/i\le1+\log s_1$, with $d$ the largest number of scenarios covered by one endpoint \cite{chvatal}. Take the better of these algorithms. The depth-four reduction transfers standard lower bounds in the stated explicit-list model: for $r=2$, the unconditional $\sqrt 2-\varepsilon$ Vertex Cover bound \cite{kms1,kms2}; for fixed $r\ge3$, the $r-1-\varepsilon$ uniform-hypergraph bound \cite{dinurhyper}; for unbounded $r$, the $(1-\varepsilon)\log s_1$ Set Cover bound using the dual set system \cite{dinursteurer}. Under the Unique Games Conjecture the fixed-$r$ bound strengthens to $r-\varepsilon$ \cite{khotregev}. These are inherited bounds with the usual fixed $\varepsilon>0$ in the applicable ranges. The LP gap does not prove a computational lower bound.
+
+\subsection{Parameterized and exact algorithms}
+Under endpoint normalization, a budget of $h$ blocks equals $mh$ slots. The decision problem is W[2]-complete parameterized by $h$, since Theorem~\ref{thm:hyper} and Theorem~\ref{thm:depth} give the two parameter-preserving reductions to and from Hitting Set \cite{jansen}. If $r$ is also a parameter, choose an uncovered hyperedge and branch on at most $2r$ choices of a vertex in it, decreasing the remaining block count. Every cover meets that edge, so the resulting time bound is $O((2r)^h\operatorname{poly}(|I|))$ for explicit input $I$. Alternatively keep a coverage bitmask for the $s_1$ scenarios. Starting with cost zero for the empty mask and infinity elsewhere, process candidate vertices in order, updating each state by skipping the vertex or adding one and unioning its scenario mask. Two tables give $O(|V(H)|2^{s_1})$ state transitions and $O(2^{s_1})$ cells for the optimum value, excluding arithmetic and mask bit costs. Recovery may use backtracking or repeated passes.
+
+\subsection{General concrete path lists}
+Allow paths of lengths between one and $n$, at most $r$ listed paths per scenario, $k\ge1$, fresh budget $b\ge0$ and either activation convention. The paths are explicit and this extension uses no wildcards. Let $\mathcal R_\sigma$ consist of the stored-subpath sets of feasible realizations for each scenario. Supersets of other members can be dropped, and the empty set is allowed.
+\begin{proposition}[Exact weighted-union formulation; MG17]\label{prop:union}
+The optimum is
+\[
+  M=\min_{R_\sigma\in\mathcal R_\sigma\ (\sigma\in\Omega)}
+          \sum_{p\in\bigcup_\sigma R_\sigma}|p|.
+\]
+Under a preventive slot bound $H_0$, the decision problem is FPT for $(H_0,n,r)$, W[2]-hard for $H_0$ alone, and in NP for explicit lists.
+\end{proposition}
+\begin{proof}
+A feasible library contains one requirement per scenario. Their union is a feasible library, giving both inequalities. The number of requirements generated per scenario is at most
+\[
+ D_0=r\sum_{j=1}^{\min(k,n)}3^j\binom{n-1}{j-1}.
+\]
+Branch on a requirement for an unserved scenario, adding its missing entries. Each branch adds a positive slot count, so depth is at most $H_0$ and time is $O(D_0^{H_0}\operatorname{poly}(|I|,D_0))$. An optimum can be followed at every choice and the terminal coverage check ensures soundness. W[2]-hardness uses Theorem~\ref{thm:depth} with $H_0=2h$. An NP certificate supplies a factorization with modes of one listed path for each scenario. Check feasibility and compute the union and its cost in polynomial time.
+\end{proof}
+For unequal lengths, a path of length at most $b$ can be built entirely fresh. The longest path length cannot be substituted into the normal-form argument for every path. Theorem~\ref{thm:hyper} also relies on the absence of wildcards and on two segments.
+
+\paragraph{Scope counterexamples.}
+For the full binary family of length two with $k=2,b=1$, the charged concrete optimum is two slots. Free direct activation gives zero and one permitted wildcard gives one slot under charged activation. For $C=\{a0c:a,c\in\{0,1\}\}$ with $n=3,k=3,b=2,B=0,\eta=0$, a stored central singleton and two fresh singletons cost one slot; with at most two segments the endpoint formula gives two. For two successive diamonds with all four paths isolated, $n=4,k=2,b=1$, the four two-edge branches give an eight-slot library. Exact optimality follows from Theorem~\ref{thm:main} applied to the affine edge-label words $(a,a,c,c)$: enumerate the two segment split lengths $1+3,2+2,3+1$ and the whole length, with at most one edge fresh. The balanced cost is eight and the other patterns cost at least twelve. Below threshold the endpoint-only optimum is twelve by a perfect matching with four edges between the prefix and suffix classes. These examples delimit the extension of the endpoint formulas.
+
+
+\section{Closed forms, thresholds and examples}
+\label{sec:special}
+\subsection{Independent revisions without parameterization}
+Let $C=\F^n$, $B=0$ and $\eta=0$. For static storage ($b=0$) define $F(m,s)$ for $m$ levels and at most $s$ segments. Use $F(0,s)=0$ for $s\ge0$, $F(m,0)=+\infty$ for $m>0$, and cap $s$ at $m$ when $m>0$. For $1\le s\le m$, writing $a=\lfloor m/s\rfloor$ and $r=m-sa$ gives
+\begin{equation}\label{eq:F}
+\boxed{F(m,s)=(s-r)a2^a+r(a+1)2^{a+1}.}
+\end{equation}
+In particular $F(n,k)=n2^{n/k}$ if $k$ divides $n$. This is MG03's storage--contraction law. Indeed the rank of a full interval is its length, so the cost is $\sum_i\ell_i2^{\ell_i}$. The function $f(t)=t2^t$ on positive integers has strictly increasing first differences. Moving one unit from a segment at least two longer than another to the shorter segment reduces cost; splitting any segment of length at least two reduces cost as well. Hence the optimal partition uses $s$ segments differing by at most one, proving \eqref{eq:F}.
+
+\begin{corollary}[Static--dynamic trade-off; MG05]\label{cor:dynamic}
+For $C=\F^n$, $\eta=0$, $B=0$, $1\le k\le n$, and $0\le b<n$,
+\begin{equation}\label{eq:dynamic}
+M_{\F^n}^{0}(n,k,b,0)=\min\{F(n,k),F(n-b,k-1)\}.
+\end{equation}
+If $b\ge n$ the optimum is zero.
+\end{corollary}
+\begin{proof}
+For a design with no dynamic interval use \eqref{eq:F}. Otherwise the total dynamic length $f$ satisfies $1\le f\le b$, and at most $k-1$ stored segments cover $n-f>0$ levels. Their cost is at least $F(n-f,k-1)\ge F(n-b,k-1)$ by monotonicity in length. When $b>0$ and $k>1$ this bound is achieved with a single dynamic block of length $b$ and optimally balanced stored blocks on the rest. If $b=0$, the second term cannot improve the first; if $k=1$ the second term is infinite. If $b\ge n$, one fresh block suffices.
+\end{proof}
+For fixed $k\ge2$ and $b=\lfloor\beta n\rfloor$ with $0\le\beta<1$, the static law and \eqref{eq:dynamic} yield
+\begin{equation}\label{eq:asymp}
+M_{\F^n}^{0}(n,k,b,0)=\Theta\!\left(n2^{n\min\{1/k,(1-\beta)/(k-1)\}}\right).
+\end{equation}
+The critical fraction for a strict reduction of the exponential growth rate is $\beta_c=1/k$. At equality the two exponents coincide; this is not necessarily a finite-instance break-even threshold. The constants in the asymptotic statement may depend on fixed $k$ and $\beta$.
+
+\subsection{Direct activation and correlated revisions}
+Allowing free direct activation changes the objective rather than proving a stronger bound on the same problem. For $n=2,k=2,b=B=0$, \eqref{eq:F} gives four charged slots while free direct activation gives zero. More generally, if $k\ge n$, direct activation requires no preventive library even for independent revisions. For $1\le k<n$ and free direct activation, zero preventive storage is possible exactly when $b\ge n-k+1$: in a zero-cost realization with at least one dynamic segment there are at most $k-1$ direct singletons, so the fresh length is at least $n-k+1$; the bound is attained by one dynamic segment and $k-1$ singletons. This is a consequence of the model, not a statement of zero execution cost.
+
+If $C=\{0^n,1^n\}$, every nonempty interval has projection rank one. With $b=B=0$ and $\eta=0$, every partition costs $2n$, regardless of $k$. The independent case and this perfectly correlated case thus exhibit different storage requirements for identical base topology and request length. With free direct activation the cost may be lower; with wildcard slots the rank of the \emph{concrete} coordinates, not the whole interval, is relevant.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Exact static storage for independent and perfectly correlated revisions ($n=12$, charged activation, $b=B=0$). Values are counts of explicit slots from \eqref{eq:F} and \eqref{eq:rank}.}
+\begin{tabular}{r r r r}
+\toprule
+Maximum segments $k$ & Independent & Correlated & Ratio\\\midrule
+1 & 49,152 & 24 & 2,048\\
+2 & 768 & 24 & 32\\
+3 & 192 & 24 & 8\\
+4 & 96 & 24 & 4\\
+6 & 48 & 24 & 2\\
+12 & 24 & 24 & 1\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Parameterization and the representation boundary}
+For independent revisions $N(J)=2^{|J|}=2^{\ell-w}$. In the charged one-segment case with $b<n$ and $0\le B\le n$, \eqref{eq:main} simplifies to
+\begin{equation}\label{eq:single}
+M_{\F^n}^{0}(n,1,b,B)=n2^{n-B}.
+\end{equation}
+For $n=24$ this gives 402,653,184 slots at $B=0$, 98,304 at $B=12$ and 24 at $B=24$. A completely fresh segment has zero preventive slots if $b\ge24$. These are exact counts excluding the base graph and temporary storage. The full collection of concrete paths is exponential but the expression $(e_{1,0}\mid e_{1,1})\cdots(e_{n,0}\mid e_{n,1})$ has linear description size. The latter requires resolving alternatives, and is representable as a fully wildcarded template in our model. A more general branching program, grammar or interpreter can share more structure; our lower bound must not be applied to those representation classes without a new proof.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,x=0.25cm,y=0.9cm]
+\foreach \x in {0,5,10,15,20,25}{\draw[muted!25] (\x,0)--(\x,3.8);\node[anchor=north] at (\x,-.08) {\x};}
+\draw[->,muted] (0,0)--(30,0);\node at (14,-.65) {$\log_2(\text{preventive slots})$};
+\foreach \y/\v/\lab/\num in {3/28.5849625/{Concrete, $B=0$}/{402,653,184},2/16.5849625/{Partial, $B=12$}/{98,304},1/4.5849625/{Parametric, $B=24$}/{24}}{
+\node[anchor=east,align=right] at (-.4,\y) {\lab};\fill[accent] (0,\y-.23) rectangle (\v,\y+.23);\node[anchor=west,font=\footnotesize] at (\v+.25,\y) {\num};}
+\end{tikzpicture}
+\caption{Analytic storage trade-off in \eqref{eq:single} for one active segment and $n=24$. The horizontal coordinate is $\log_2 M$; zero storage (fully dynamic) is not plotted. These are not measurements.}
+\end{figure}
+
+
+\section{Finite verification and reproducibility}
+The primary finite checks underlying the earlier results are the archived MG03--MG08 computational checks and the MG10--MG11 checks described below. These are exhaustive or exact optimization exercises on specified finite synthetic families, not samples of independently observed systems. Table~\ref{tab:checks} gives denominators from the archived JSON files. The archive retains negative results, notably strict gaps between the best common-partition construction and the exact optimum when uniformity fails. Counts from different experiments may overlap and are not pooled.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Archived finite checks. The term ``case'' refers to the specified combinatorial object, not an independent trial.}
+\label{tab:checks}
+\begin{tabularx}{\textwidth}{@{}l X r@{}}
+\toprule
+Phase & Checked object & Count\\\midrule
+MG03 & Ordered pairs of support families & 65,536\\
+ & Set Cover workspace checks & 54,000\\
+ & Explicit library subsets, $n=1,2,3$ & 4,194,564\\
+ & Balanced construction under all edge-deletion masks, $n\le7$ & 145,636\\[2pt]
+MG04 & Family--budget optimization instances on three topologies & 1,575\\
+ & Factorization assignments enumerated & 913,731\\
+ & Uniform instances with exact common-partition cost & 312/312\\
+ & Strict common-partition gaps & 53\\
+ & Rank checks on 67 linear subspaces of $\F^4$ & 268/268\\[2pt]
+MG05 & Family--budget problems (257 families) & 3,068\\
+ & Uniform-family formula agreements & 620/620\\
+ & Full independent-family agreements (included above) & 20/20\\[2pt]
+MG06 & Exact rational probabilistic identities & 354/354\\
+ & Full-coverage optima & 14/14\\[2pt]
+MG07 & Linear-subspace/budget optima, $1\le n\le3$ & 866/866\\
+MG08 & Same budget instances, two activation conventions & 1,732/1,732\\
+ & Strict reductions with free direct activation & 354/866\\
+ & Zero preventive cost with free direct activation & 516/866\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Verification of the principal theorem.}
+The MG07 artifact enumerates all binary linear subspaces in dimensions $n=1,2,3$ (23 in total across these ambient dimensions), then all triples $k\in\{1,\ldots,n\}$, $b,B\in\{0,\ldots,n\}$. This yields 866 instances, including 70 full independent-space cases. For the common-design calculation, the program enumerates partitions, choices of fresh blocks and wildcard masks, counting distinct concrete projections directly. The separate exact solver generates all matching, budget-feasible factorizations for each word, permitting different masks and cuts. It associates each factorization with its required set of library templates. The optimum is the minimum weighted union of one sufficient template set per word. It prunes supersets of sufficient sets, and a branch-and-bound search explores the remaining requirements. The optimal objective agreed in all 866 cases. MG08 repeats the comparison with the resource-constrained dynamic program \eqref{eq:dp}, under both activation conventions. No objective discrepancy was reported in its 1,732 comparisons. The solvers share the representation definitions and finite fixtures but do not assume common-partition optimality in their library-selection search.
+
+MG04 tests general acyclic examples with asymmetric topology. Its 53 strict gaps are expected negative cases for extending common-partition optimality without its hypotheses. Its rank checks in dimension four verify projection counts and bound relations, not exhaustive optimal library selection in dimension four. MG05 checks all 255 nonempty binary length-three families and the full length-one and length-two families. The 620 uniform-family comparisons are a subset of its 3,068 instances. MG06 enumerates learning histories and verifies exact rational expressions, plus finite memory-cap feasibility checks in the nonparametric charged model. It does not empirically test autonomous discovery or generalization to unknown external domains.
+
+\paragraph{Additional adversarial checks (MG10--MG11).}
+MG10 tested every nonempty binary family of ambient length one through four (65,808 families in total). Direct projection counts and XOR closure of a translated family agreed on the binary characterization in every case; 372 families were affine and uniform. For all 4,096 binary $3\times4$ matrices, independent enumeration of nonzero kernel vectors and minimum column ranks agreed on 16,384 distance-threshold decisions. The nonuniform Example~\ref{ex:nonuniform} was additionally checked by enumerating all 32,768 concrete libraries. MG11 replayed MG10 and compared its complete JSON byte for byte with the archived result.
+
+For MG11, a finite-alphabet exact solver minimizes the union of one feasible stored-template set per word, generated without fixed cuts or masks. It compares with the independently enumerated common-design objective. Across all 511 nonempty subsets of $\{0,1,2\}^2$, 79 have uniform projections. All 2,844 uniform-family combinations of $k\in\{1,2\}$, $b,B\in\{0,1,2\}$ and $\eta\in\{0,1\}$ agreed exactly. For the 432 nonuniform families, one additional budget setting ($k=2,b=0,B=1,\eta=0$) per family verified the upper-bound inequality; none gave a strict gap in that setting. This does not refute Example~\ref{ex:nonuniform}. For Example~\ref{ex:quaternary}, the four one-segment values were checked via exact set-cover dynamic programming over the sixteen words. MG11 reports that its initial search over additional quaternary budgets exceeded the execution limit. The handoff includes neither that run log nor its time limit. Only the four completed cases are counted here. Finally, all 4,096 binary $3\times4$ matrices were checked for each $s=0,\ldots,4$ by direct projection cardinalities versus the support sizes of enumerated subcodes of the kernel (20,480 full-interval equalities). Checking every nonempty contiguous interval and its concrete-coordinate cardinalities gave 122,880 equalities, including the 20,480 full-interval cases, for \eqref{eq:localweights}. These are finite checks of Theorem~\ref{thm:weights} and its interval specialization, not empirical proofs of NP-completeness. The broader binary, ternary and coding checks overlap in concepts but are not pooled.
+
+
+\subsection{Later campaign claims and provenance}
+The predecessor v1.3 PDF reports the following results for MG14--MG18 and MG20. Their source programs, frozen outputs and MG21 integration logs were unavailable to MG22 at the time of this revision. Counts in Table~\ref{tab:historical} are transcribed as historical record and were not rerun or independently reconciled in MG22. MG19 is described as a literature review. MG13's two-star example is mathematical and carries no recovered numerical benchmark. The v1.3 text reports that a larger wildcard search exceeded its time limit and was replaced by a smaller exact witness. The primary timeout receipt is unavailable. The two purported MG21 executions of MG18 and MG20 are likewise historical reports in v1.3.
+
+\begin{table}[htbp]\centering
+\small
+\caption{Selected checks reported in v1.3. Historical counts, with overlapping denominators and no pooled total.}\label{tab:historical}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\toprule
+Phase & Reported checks & Historical count\\
+\midrule
+MG14 & Exhaustive family--budget cases; fixed and adaptive objective comparisons & 197,386; 394,772\\
+     & Strict gaps; additional constructive matching checks & 8,338; 45\\
+MG15 & Exact library comparisons; Hall-family checks & 5,154; 66,061\\
+     & Higher-order uniformity families / projected checks & 10 / 350\\
+MG16 & Branching family--budget cases; objective comparisons & 98,812; 197,624\\
+     & Depth-four reduction equalities; diamond witnesses & 1,094; 8\\
+MG17 & Finite hypergraph instances with exact LP certificates & 2,222/2,222\\
+     & General concrete-budget instances and factorization assignments & 2,880; 585,108\\
+MG18 & Odd-boundary instances; flow/weighted-cover checks & 497; 589\\
+     & Below-threshold inequalities; scope counterexamples & 49; 3\\
+MG20 & Bipartite graphs enumerated; scenario-cap checks & 66,316; 37\\
+     & Constructed extremal witnesses & 180\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The final MG12 handoff, v1.2 LaTeX and replay logs were unavailable in the MG21 account of custody. MG22 located the final MG12 delivery and verified its manifest. On a working copy, MG22 reran MG03--MG08, MG10 and MG11 under Python 3.12.14 and NumPy 2.3.5. Seven JSON files were byte-identical to their archived counterparts. MG08 matched in all mathematical fields under the original protocol, which excludes its historical replay metadata. The frozen originals were unchanged. Sources for MG01--MG02 and the fixture behind the earlier v0.1 counts remain unavailable. The early finite checks overlap and are reported by distinct denominators.
+
+Targeted MG22 cross-checks independently enumerated the exact original objective and the endpoint matching on 525 small word families. A separate enumerator checked 30 scenario caps in four alphabet, length and budget settings. It computed matching sizes on 15, 255, 511 and 511 nonempty endpoint graphs respectively. These sets can overlap with the objective checks. Exact-fraction primal and dual certificates were checked in 26 complete-hypergraph constructions. These fresh checks are separate from the historical campaigns and are supplementary to the proofs.
+
+\section{Scope, attribution and conclusions}
+The results give exact preventive-storage laws for specific path-template models. In the word model, common and adaptive optima coincide under uniform projections and their ratio is controlled by concentration more generally. In the concrete two-segment model, a sharp recourse regime permits an endpoint reduction and determines attainable gap extrema. The scoped exponential gap concerns the primitive path length for fixed alphabet, with only linear growth in the number of explicitly listed words. The algorithmic lower bounds concern the encoded combinatorial decision problems. General encodings, including procedural grammars, shared structures and native engine caches, require separate models. The source of a revision and choice of semantically admissible paths are given. Automatic semantic knowledge acquisition, concurrent updates, arbitrary side effects and industrial performance require distinct evidence.
+
+The contribution draws on predecessor results on weighted pathlet dictionaries, recoverable robust paths, coding and covering. Equivalence with prior work in specified subcases is stated where known. The finite checks sharpen understanding of scope and validate recorded computations. The conclusions of the theorems come from their proofs. General significance, priority and the applicability of the slot laws to real workloads remain matters for external assessment.
+
+
+\section{Implications for Adaptive Database Systems}\label{sec:databases}
+A catalog-driven query layer can instantiate the operational abstraction of Appendix~\ref{app:operational}. A primitive is a typed access or transformation contract. An active workspace assembles the operations admitted for a request. A retained derived edge records the expansion to primitives, the conditions under which it can run, the relevant source versions and its dependency support. Table~\ref{tab:database-map} gives the correspondence.
+
+\begin{table}[htbp]\centering
+\caption{Interpretation of the formal objects in a federated query layer.}\label{tab:database-map}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Mathematical object & Database interpretation\\
+\midrule
+Persistent graph & Catalog of sources, available operations and admitted relations\\
+Active workspace & Request-specific executable computational structure\\
+Primitive edge & Typed elementary access or transformation\\
+Derived edge & Executable composite procedure with its primitive expansion\\
+Path & Ordered sequence of query operations\\
+Preventive library & Retained procedural memory\\
+Revision & Change in source availability or dependencies\\
+Wildcard & Parameterized choice of one admitted operation identity at a template position\\
+Recourse & Reconfiguration permitted once the revision is known\\
+Adaptivity gap & Ratio of the common-design and adaptive preventive slot optima\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Construction and reuse.}
+For a selective query, an admitted route can combine a lookup in one source, a typed key transformation and a second lookup in a different source. A derived edge abbreviates this sequence while retaining its provenance. Reuse requires the stated interpretation, initialized inputs, valid authorizations and a compatible snapshot. A deletion can invalidate procedures whose support intersects the removed dependencies. Appendix~\ref{app:operational} gives the exact deletion-only conditions. Revising a primitive's meaning, verifying distributed snapshot consistency and enforcing access policies are separate obligations. An unavailable source can admit another path in a supplied scenario, but equal query semantics cannot be inferred merely from the existence of that path.
+
+\paragraph{Role of the optimization results.}
+Theorem~\ref{thm:main} applies when known revisions each isolate one layered route and the projections are uniform. Theorem~\ref{thm:stability} supplies a less exact concentration certificate outside that case. When known scenarios offer several equal-length admissible routes in the concrete two-segment regime, Theorem~\ref{thm:hyper} turns reuse planning into selecting endpoint blocks that hit the scenario lists. In practice such a list is supplied by policy and planning, and the budgets model allowed reference materialization and wildcard resolution. Slot savings therefore measure preventive representation in this class. Input acquisition, semantic discovery, planning, validation, execution, serialization and physical memory require their own metrics. The counterexamples show why a single static cutting scheme cannot be presumed optimal.
+
+\paragraph{Relationship to Universal Database Layer.}
+Universal Database Layer (UDL) is a separate experimental program for selective semantic access across heterogeneous sources \cite{udl}. Its ME01 configuration C executed navigation, verification and procedural persistence through the original Dioscuroi components E04 and E06. Configuration D used a conventional indexed representation and procedural store, with the same nominal coverage on six paired worlds. ME01 did not establish a performance advantage specific to the polymorphic database. It also did not test the sharp slot laws, their assumptions or their relation to byte storage on real workloads. The present analysis supplies a mathematical model for aspects of procedure composition, retention and invalidation. It leaves the cost of representing a procedure in a production engine, the accuracy of automatic schema discovery, and the performance impact of restructuring to separate empirical evaluation.
+
+
+\appendix
+
+\section{Operational foundations and preservation}\label{app:operational}
+\subsection{Typed base graph and active representations}
+Let $G_\sigma=(V,E,s,t,\tau)$ be a finite directed multigraph at a coherent snapshot $\sigma$, with edge identities $E$, source and target maps $s,t:E\to V$, and vertex types $\tau:V\to\mathcal T$. For a type $T$, let $X_T$ be its value domain. Each edge $e$ carries a partial deterministic operation $f_{e,\sigma}:X_{\tau(s(e))}\rightharpoonup X_{\tau(t(e))}$, a guard $a_{e,\sigma}(c,x)$, and a finite dependency set. A request specifies entry and target vertices, an input, an authoritative context $c$ and a finite work budget. External primitives must return or report a non-definitive status; the abstract model does not make divergent external calls terminate.
+
+Write $\Pth(G_\sigma)$ for the nonempty finite directed walks of identified primitive edges (repetitions are permitted in this section). For $p=e_1\cdots e_m$, let $\lbrack\!\lbrack p\rbrack\!\rbrack_\sigma(c,x)$ denote serial execution, testing each guard on the current intermediate value before calling its primitive and stopping on the first failure. Outcomes include success with a value, denial, failure, and insufficient evidence. Under fixed context, snapshot and adequate budget, execution is deterministic by assumption.
+
+\begin{definition}[Mobile graph state]\label{def:state}
+A state consists of $(G_\sigma,W,L,q,\lambda,b_0)$: a persistent graph, active workspace, finite library, current request, evidence log and remaining work budget. Each admitted active edge has an endpoint-preserving expansion $\pi(a)\in\Pth(G_\sigma)$; primitive edges expand to themselves. A concrete library record has an expansion, complete structural dependencies, their versions and a checkable structural certificate. A derived edge is admitted only after the stated checks, and its execution must have the guarded semantics of its expansion. The library may retain stale or inactive records, which are not eligible for execution without validation.
+\end{definition}
+
+Activation, composition, verification, execution, retention and release can change $W$ and $L$ without silently changing $G_\sigma$. Revision changes the snapshot between requests. Concatenation is allowed only at matching endpoints. Verification establishes properties of the declared operations and dependencies, not external semantic truth. With a sound checker the transition rules preserve endpoint and type consistency by induction; if every nonterminal transition returns and decreases a nonnegative integer budget, at most the initial budget many nonterminal transitions occur. These elementary invariants retain the operational scope of the initial manuscript.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,vertex/.style={circle,draw=muted,fill=white,minimum size=7mm,inner sep=0pt},font=\small]
+\node[font=\bfseries] at (1.7,1.9) {Persistent graph};
+\node[vertex] (a) at (0,0.65) {$u$}; \node[vertex] (b) at (1.6,1.25) {$v$}; \node[vertex] (c) at (1.6,-.05) {$z$}; \node[vertex] (d) at (3.2,.65) {$t$};
+\draw[->,muted] (a)--(b);\draw[->,muted] (b)--(d);\draw[->,muted] (a)--(c);\draw[->,muted] (c)--(d);\draw[->,muted] (a)--(d);
+\node[font=\bfseries] at (8,1.9) {Active workspace};
+\node[vertex] (aa) at (6.4,.65) {$u$};\node[vertex] (bb) at (8,1.25) {$v$};\node[vertex] (dd) at (9.6,.65) {$t$};
+\draw[->,accent,thick] (aa)--(bb);\draw[->,accent,thick] (bb)--(dd);\draw[->,accent,dashed,thick] (aa) to[bend right=24] node[below] {$m$} (dd);
+\draw[->,muted] (3.7,.65)--node[above]{activate} (5.9,.65);
+\node[draw=muted,rounded corners=2pt,align=center,inner sep=6pt] (lib) at (8,-1.05) {Library $L$: expansion of $m$\\dependencies and certificate};
+\draw[->,muted] (dd.south east) to[bend left=22] node[right]{retain} (lib.east);\draw[->,muted] (lib.west) to[bend left=22] node[left]{reuse} (aa.south west);
+\end{tikzpicture}
+\caption{The persistent graph, active workspace and library are distinct. A dashed derived edge abbreviates a primitive walk, with no assertion of a new external relationship.}
+\end{figure}
+
+\subsection{Algebra of expansions}
+Define $\pi(a_1\cdots a_j)=\pi(a_1)\cdots\pi(a_j)$ and $\omega(a)=|\pi(a)|$. The primitive length of a walk in $W$ is the sum of its edge weights, not the number of visible active edges.
+
+\begin{proposition}[Universal walk preservation; MG01]
+\label{prop:preserve}
+Fix the base topology, the active graph $W$, and its expansion map throughout the comparison. For an integer $h\ge0$, let $P_h(G;u,v)$ be the set of nonempty primitive walks of length at most $h$ from $u$ to $v$, and let $P_h^\omega(W;u,v)$ be the nonempty active walks from $u$ to $v$ of total weight at most $h$. An outcome consists of a status and, on success, its value. With guards evaluated as in primitive execution and adequate budgets, the condition
+\begin{equation}\label{eq:walks}
+\pi(P_h^\omega(W;u,v))=P_h(G;u,v)
+\end{equation}
+is sufficient for equality of the sets of operational outcomes for all interpretations and inputs. It is necessary for universal equality over an interpretation class admitting a faithful path-encoding interpretation on this same expansion system.
+\end{proposition}
+\begin{proof}
+Sufficiency follows by induction on the primitive expansion: each guard and primitive encounters the same intermediate value in the two executions. For necessity, use finite words over $E$ as values, with copies for the respective types, all guards true, input the empty word, and each $f_e$ appending the identity $e$. Each walk produces a distinct word. Because every active expansion is a primitive walk, an omitted walk gives an omitted result. The class must allow such a witness with the same admitted expansions. This need not hold for arbitrary type domains or a workspace selected separately in each interpretation.
+\end{proof}
+
+For a set $S$ of nonempty walks let $\cl{S}$ denote its closure under nonempty composable concatenation, without adding identity walks. At a fixed topology we identify records by expansion only when their semantics and dependency conventions agree.
+\begin{proposition}[Minimal generating basis; MG02]\label{prop:basis}
+For $P=\cl{S}$ with $S$ finite, the set $\mathcal B(P)=P\setminus(P\circ P)$ is its unique inclusion-minimal generating set.
+\end{proposition}
+\begin{proof}
+Every decomposable walk in $P$ factors into two strictly shorter members of $P$. Recursion on positive length therefore generates it from indecomposables. Every generator of $P$ must include every indecomposable element, since a product of two or more elements would contradict indecomposability. Thus $\mathcal B(P)\subseteq S$, is finite, and is unique.
+\end{proof}
+
+\begin{proposition}[Composition and deletion; MG02]
+\label{prop:commute}
+Let $D(p)$ be an intrinsic finite set of dependency identities for each nonempty primitive walk and $R_\Delta(S)=\{p\in S:D(p)\cap\Delta=\varnothing\}$. If every subset of dependencies can be invalidated, then
+\begin{equation}\label{eq:commute}
+R_\Delta(\cl S)=\cl{R_\Delta(S)}\quad\text{for every finite }S,\Delta
+\end{equation}
+holds if and only if $D(pq)=D(p)\cup D(q)$ for all composable $p,q$. In that case $\mathcal B(R_\Delta(P))=R_\Delta(\mathcal B(P))$.
+\end{proposition}
+\begin{proof}
+With the union rule, a concatenation survives exactly when all factors survive. Conversely take $S=E$, regarded as length-one walks. A surviving walk belongs to $\cl{R_\Delta(E)}$ exactly when all its primitive edges survive. Applying this to each singleton deletion $\Delta=\{d\}$ gives $D(p)=\bigcup_{e\in p}D(e)$. The basis statement follows because a surviving decomposition has only surviving factors, and a formerly indecomposable surviving element cannot gain a decomposition in a subset.
+\end{proof}
+This result does not cover extra certificate-specific dependencies, additions, semantic revisions or recertification. A version match alone is insufficient if a change was not recorded. The preservation of a fixed path does not imply preservation of all alternative paths or their optimality.
+
+\subsection{Survival supports and a restricted hardness result}
+Let a finite request family $Q$ have a bounded primitive horizon and a fixed context and input per request. Assume revisions delete dependencies and do not change guards or operations of surviving paths. For $q\in Q$ and successful value $y$, define $\mathcal A_G(q,y)=\suppmin\{D(p):p\text{ produces }y\text{ on }q\}$, using the empty family if no such path exists. Define $\mathcal A_W$ similarly. In each structure, a successful path has a fixed support of all dependency identities governing its availability, including any admission dependencies. It remains available under a deletion $\Delta$ exactly when this support is disjoint from $\Delta$. The supports in $W$ need not be the intrinsic supports of their primitive expansions.
+\begin{proposition}[Minimal-support preservation; MG03]\label{prop:supports}
+If all dependency subsets are possible deletion sets, equality of successful value sets for every $q$ and every deletion is equivalent to $\mathcal A_G(q,y)=\mathcal A_W(q,y)$ for all $q,y$.
+\end{proposition}
+\begin{proof}
+A value survives if at least one of its minimal supports lies entirely in the surviving dependency set. Conversely, querying survival for every surviving set identifies exactly the inclusion-minimal such sets. This recovers the antichain, including the distinction between no support and the empty support.
+\end{proof}
+The statement concerns successful values, not the complete distribution of failure statuses. The requirement of arbitrary deletion subsets is substantive; under correlated revisions different support antichains can induce the same survival function.
+
+\begin{proposition}[Restricted selection hardness; MG03]\label{prop:setcover}
+Given explicitly tabulated partial operations on two vertices, parallel edges only from the first to the second, a finite input set, and unit costs, deciding whether at most $m$ edges preserve the successful value set on every input is NP-complete.
+\end{proposition}
+\begin{proof}
+Membership in NP follows by checking the finite table against a chosen subset. For a Set Cover instance with universe $U$ and subsets $S_j$ whose union is $U$, create an input for each element of $U$. Edge $j$ returns the single value $1$ on inputs in $S_j$ and is undefined otherwise. The full graph can return $1$ on every input. An edge subset preserves these sets exactly when its corresponding subsets cover $U$. Thus its unit cost is the Set Cover objective \cite{karp}.
+\end{proof}
+This reduction concerns selection from explicitly available edges, not the complexity of every synthesis model considered below.
+
+
+\section{Procedural learning on recurring revisions}
+\label{sec:learning}
+The preceding theorem concerns a fixed preventive library. Now allow persistence across requests: the library begins empty and learns concrete blocks from repeated revision words. Fix a partition into $k$ intervals of lengths $\ell_1,\ldots,\ell_k$, and assume successive words are independent and uniform on $\F^n$. The library retains each newly encountered block indefinitely (no evictions); semantic contracts do not change between recurrences. Eligibility is checked against the current word. Constructing a missing block costs its length in slots, and all matched blocks can be recombined. This is a restricted learning policy, not autonomous semantic discovery.
+
+\begin{proposition}[Expected cumulative construction; MG06]\label{prop:learn}
+If $C_T$ is the cumulative number of concrete slots constructed in the first $T$ requests, for a nonnegative integer $T$, then
+\begin{equation}\label{eq:learn}
+\boxed{\E[C_T]=\sum_{i=1}^{k}\ell_i2^{\ell_i}\bigl[1-(1-2^{-\ell_i})^T\bigr].}
+\end{equation}
+For every history, $C_T\le\min\{nT,\sum_i\ell_i2^{\ell_i}\}$.
+\end{proposition}
+\begin{proof}
+Each possible block on interval $i$ is encountered in any request with probability $2^{-\ell_i}$. The chance of at least one encounter in $T$ independent requests is $1-(1-2^{-\ell_i})^T$. Sum the indicator expectations over the $2^{\ell_i}$ blocks, weighted by $\ell_i$. The deterministic bounds follow from the per-request maximum $n$ and the finite inventory of blocks.
+\end{proof}
+In particular the cumulative construction cost saturates at the full partition library size in expectation, so its average per request tends to zero for fixed $n$. This does not imply that validation, lookup or execution work tends to zero.
+
+\begin{proposition}[Novel-path reuse; MG06]\label{prop:gen}
+For an independent next word, the probability of both never having seen the full word before and being able to realize it using only previously learned blocks is
+\begin{equation}\label{eq:gen}
+P_{\rm new,reuse}(T)=\prod_{i=1}^{k}\bigl[1-(1-2^{-\ell_i})^T\bigr]-\bigl[1-(1-2^{-n})^T\bigr].
+\end{equation}
+The conditional probability of reuse given novelty is the right-hand side divided by $(1-2^{-n})^T$. At $T=0$, the next word is novel with probability one and both reuse probabilities in this proposition are zero.
+\end{proposition}
+\begin{proof}
+Across independent blocks the histories and the next blocks are independent. Thus the product is the probability that every required block has appeared. An earlier occurrence of the whole next word guarantees all its blocks have appeared; the probability of such an occurrence is $1-(1-2^{-n})^T$. Subtraction gives the joint probability. The complement of earlier whole-word occurrence is the conditioning event.
+\end{proof}
+With $n=24$, $k=4$, $\ell_i=6$ and $T=256$, the probability of complete block reuse is approximately $0.93088221$, while the probability of previous whole-word occurrence is $0.0000152587$. The joint probability in \eqref{eq:gen} is $0.93086695$ (93.0867\%), and the conditional probability given novelty is $0.93088115$ (93.0881\%). Expected cumulative construction is about 1,509 slots with blocks and 6,144 slots for retaining full paths. These are analytic values of this distributional model, not measured generalization on external tasks.
+
+\begin{corollary}[Coverage bound under a memory cap; MG06, extended formulation]
+\label{cor:coverage}
+Under the hypotheses of Theorem~\ref{thm:main}, assume the next revision is conditionally uniform on $C$ given the full information available to the policy before that revision, including any side information and random state. A possibly adaptive or randomized policy whose library at that time has at most $M$ slots satisfies, if $M_C^\eta>0$,
+\begin{equation}\label{eq:coverage}
+\Prob(\text{feasible realization})\le\min\{1,M/M_C^\eta(n,k,b,B)\}.
+\end{equation}
+\end{corollary}
+\begin{proof}
+Condition on the full pre-request information. The library is then fixed, and the next revision is still uniform by hypothesis. In the proof of Theorem~\ref{thm:main}, use the same charges for a feasible realization on each word where one exists and charge zero on the other words. The conditional expected charge is at most $M$. On each covered word it is at least $M_C^\eta$. Thus $M_C^\eta$ times the covered fraction is at most $M$. Randomized selection cannot exceed feasibility; average over the pre-request information. If the denominator is zero only the trivial upper bound $1$ is asserted.
+\end{proof}
+In MG06 the bound was applied to the independent, nonparametric, charged model. The same counting argument yields the displayed extension, which is an analytic consequence; the original finite coverage checks do not exhaust the new parameterized cases.
+
+
+\section{Information and execution limits}
+\label{sec:limits}
+The representation theorem presumes the revision word is available. If it is not, its acquisition can dominate. For independent uniform binary revisions, an algorithm allowed at most $t\le n$ single-coordinate queries to the surviving edge choices has success probability at most $2^{t-n}$ when it must return the actual complete concrete walk. A deterministic binary decision tree of depth $t$ has at most $2^t$ leaves, each yielding at most one correctly identified word. Randomization independently of the unknown word averages deterministic bounds. This result (MG05) does not apply when the requested output needs fewer bits of information than a complete walk or when the oracle returns a compressed multi-coordinate answer.
+
+Contraction also does not necessarily reduce primitive execution. Consider $n$ independent hidden bits, accessible only through $n$ primitive queries, and a request for their parity. On any execution that skips a bit, flipping that bit produces an indistinguishable transcript with opposite parity. Every exact algorithm in that oracle model must inspect all $n$ bits in the worst case, giving $\Omega(n)$ primitive-query cost even for a single derived edge (MG07). The conclusion does not exclude shortcut algorithms for other, nonopaque primitives or precomputed sufficient summaries.
+
+If each configuration has an effective finite encoding, all transition rules (including guards, checkers, primitives and scheduling) are computable, and external observations and revisions are supplied effectively, a Turing machine can simulate the operational model by implementing those rules. Induction on the number of transitions gives equality of the simulated outcomes. This shows no departure from classical computability under those hypotheses, and gives no Turing-completeness or complexity-preservation result. For noneffective external services the argument is only a simulation relative to the same external input. A conventional algorithm can implement the same path templates and learning policy. The exponential differences above are between precisely constrained representations and are not architecture-exclusive separations.
+
+
+\section*{Artifact availability and editorial disclosure}
+The release supplies the editable LaTeX, original executable MG03--MG08, MG10 and MG11 checks, their frozen JSON, build and run instructions, manifests, and an audit separating replayed and historical results. The source was prepared by recovering the verified v1.2 LaTeX and transcribing the subsequent mathematical sections from the supplied v1.3 PDF. The original v1.3 LaTeX and the MG14--MG21 primary bundles were unavailable to this editorial campaign. The public artifacts document this provenance. Independent replication and formal proof-assistant verification have not been performed.
+
+{\raggedright The scientific manuscript and accompanying materials are identified by \href{https://doi.org/10.5281/zenodo.24791273}{doi:10.5281/zenodo.24791273}. The \href{https://github.com/alessiomattoccia1-sys/mobile-graphs}{source repository} and the \href{https://mattoccia.com/ricerca/mobile-graphs/}{project page} provide entry points to the software and documentation.\par}
+
+Copyright \textcopyright{} 2026 Alessio Mattoccia. The original article, figures and numerical results are distributed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. The original experimental programs are distributed under the MIT License. Cited works retain their respective terms. AI tools assisted in formulation, proofs, numerical checks, literature search, technical editing and manuscript preparation. The graph mathematics, database research, adversarial and reproducibility reviews were internal AI-assisted assessments. Independent peer review is pending.
+
+
+\begin{thebibliography}{99}\small\raggedright
+\bibitem{ehrig} H. Ehrig, K. Ehrig, U. Prange, and G. Taentzer. \emph{Fundamentals of Algebraic Graph Transformation}. Springer, 2006. \href{https://doi.org/10.1007/3-540-31188-2}{doi:10.1007/3-540-31188-2}.
+\bibitem{plump} D. Plump. The graph programming language GP. In \emph{Algebraic Informatics}, LNCS 5725, pp. 99--122, 2009. \href{https://doi.org/10.1007/978-3-642-03564-7_6}{doi:10.1007/978-3-642-03564-7\_6}.
+\bibitem{holme} P. Holme and J. Saram\"aki. Temporal networks. \emph{Physics Reports}, 519(3):97--125, 2012. \href{https://doi.org/10.1016/j.physrep.2012.03.001}{doi:10.1016/j.physrep.2012.03.001}.
+\bibitem{gross} T. Gross and B. Blasius. Adaptive coevolutionary networks: a review. \emph{Journal of the Royal Society Interface}, 5(20):259--271, 2008. \href{https://doi.org/10.1098/rsif.2007.1229}{doi:10.1098/rsif.2007.1229}.
+\bibitem{kozen} D. Kozen. Kleene algebra with tests. \emph{ACM Transactions on Programming Languages and Systems}, 19(3):427--443, 1997. \href{https://doi.org/10.1145/256167.256195}{doi:10.1145/256167.256195}.
+\bibitem{acar} U. A. Acar, M. Blume, and J. Donham. A consistent semantics of self-adjusting computation. \emph{Journal of Functional Programming}, 23(3):249--292, 2013. \href{https://doi.org/10.1017/S0956796813000099}{doi:10.1017/S0956796813000099}.
+\bibitem{bernstein} A. Bernstein and N. Wein. Closing the gap between directed hopsets and shortcut sets. In \emph{SODA}, pp. 163--182, 2023. \href{https://doi.org/10.1137/1.9781611977554.ch7}{doi:10.1137/1.9781611977554.ch7}.
+\bibitem{chalermsook} P. Chalermsook, Y. Jiang, S. Mukhopadhyay, and D. Nanongkai. Shortcuts and transitive-closure spanners approximation. In \emph{SODA}, pp. 3536--3561, 2026. \href{https://doi.org/10.1137/1.9781611978971.129}{doi:10.1137/1.9781611978971.129}.
+\bibitem{baswana} S. Baswana, K. Choudhary, and L. Roditty. Fault-tolerant subgraph for single-source reachability: general and optimal. \emph{SIAM Journal on Computing}, 47(1):80--95, 2018. \href{https://doi.org/10.1137/16M1087643}{doi:10.1137/16M1087643}.
+\bibitem{olteanu} D. Olteanu and J. Z\'avodn\'y. Factorised representations of query results: size bounds and readability. In \emph{ICDT}, pp. 285--298, 2012. \href{https://doi.org/10.1145/2274576.2274607}{doi:10.1145/2274576.2274607}.
+\bibitem{green} T. J. Green, G. Karvounarakis, and V. Tannen. Provenance semirings. In \emph{PODS}, pp. 31--40, 2007. \href{https://doi.org/10.1145/1265530.1265535}{doi:10.1145/1265530.1265535}.
+\bibitem{partial} F. Blanchet-Sadri, A. Chakarov, L. Manuelli, J. Schwartz, and S. Stich. Constructing partial words with subword complexities not achievable by full words. \emph{Theoretical Computer Science}, 432:21--27, 2012. \href{https://doi.org/10.1016/j.tcs.2012.01.039}{doi:10.1016/j.tcs.2012.01.039}.
+\bibitem{monti} A. Monti and B. Sinaimeri. String factorisations with maximum or minimum dimension. \emph{Theoretical Computer Science}, 842:65--73, 2020. \href{https://doi.org/10.1016/j.tcs.2020.07.029}{doi:10.1016/j.tcs.2020.07.029}.
+\bibitem{simonis} J. Simonis and A. Ashikhmin. Almost affine codes. \emph{Designs, Codes and Cryptography}, 14(2):179--197, 1998. \href{https://doi.org/10.1023/A:1008244215660}{doi:10.1023/A:1008244215660}.
+\bibitem{ellis} K. Ellis, C. Wong, M. Nye, M. Sabl\'e-Meyer, L. Morales, L. Hewitt, L. Cary, A. Solar-Lezama, and J. B. Tenenbaum. DreamCoder: bootstrapping inductive program synthesis with wake-sleep library learning. In \emph{PLDI}, pp. 835--850, 2021. \href{https://doi.org/10.1145/3453483.3454080}{doi:10.1145/3453483.3454080}.
+\bibitem{karp} R. M. Karp. Reducibility among combinatorial problems. In R. E. Miller and J. W. Thatcher, eds., \emph{Complexity of Computer Computations}, pp. 85--103. Plenum Press, 1972. \href{https://doi.org/10.1007/978-1-4684-2001-2_9}{doi:10.1007/978-1-4684-2001-2\_9}.
+\bibitem{chan} T. Chan. Recent progresses in characterising information inequalities. \emph{Entropy}, 13(2):379--401, 2011. \href{https://doi.org/10.3390/e13020379}{doi:10.3390/e13020379}.
+\bibitem{wei} V. K. Wei. Generalized Hamming weights for linear codes. \emph{IEEE Transactions on Information Theory}, 37(5):1412--1418, 1991. \href{https://doi.org/10.1109/18.133259}{doi:10.1109/18.133259}.
+\bibitem{vardy} A. Vardy. The intractability of computing the minimum distance of a code. \emph{IEEE Transactions on Information Theory}, 43(6):1757--1766, 1997. \href{https://doi.org/10.1109/18.641542}{doi:10.1109/18.641542}.
+\bibitem{chenpath} C. Chen, H. Su, Q. Huang, L. Zhang, and L. Guibas. Pathlet learning for compressing and planning trajectories. ACM SIGSPATIAL GIS, 2013, \S3, Eq.~(4). \href{https://doi.org/10.1145/2525314.2525443}{doi:10.1145/2525314.2525443}.
+\bibitem{chiesa} M. Chiesa, G. Lospoto, M. Rimondini, and G. Di Battista. Intra-domain routing with pathlets. \emph{Computer Communications}, 46:76--86, 2014. \href{https://doi.org/10.1016/j.comcom.2014.03.011}{doi:10.1016/j.comcom.2014.03.011}.
+\bibitem{quasicodes} T. H. Chan, A. Grant, and T. Britz. Quasi-uniform codes and their applications. \emph{IEEE Transactions on Information Theory}, 59(12):7915--7926, 2013. \href{https://doi.org/10.1109/TIT.2013.2280914}{doi:10.1109/TIT.2013.2280914}.
+\bibitem{renyi} T. van Erven and P. Harremo\"es. R\'enyi divergence and Kullback--Leibler divergence. \emph{IEEE Transactions on Information Theory}, 60(7):3797--3820, 2014. \href{https://doi.org/10.1109/TIT.2014.2320500}{doi:10.1109/TIT.2014.2320500}.
+\bibitem{bertsimas10} D. Bertsimas and V. Goyal. On the power of robust solutions in two-stage stochastic and adaptive optimization problems. \emph{Mathematics of Operations Research}, 35(2):284--305, 2010. \href{https://doi.org/10.1287/moor.1090.0440}{doi:10.1287/moor.1090.0440}.
+\bibitem{bertsimas15} D. Bertsimas, V. Goyal, and B. Y. Lu. A tight characterization of the performance of static solutions in two-stage adjustable robust linear optimization. \emph{Mathematical Programming}, 150(2):281--319, 2015. \href{https://doi.org/10.1007/s10107-014-0768-y}{doi:10.1007/s10107-014-0768-y}.
+\bibitem{aharoni} R. Aharoni, R. Holzman, and M. Krivelevich. On a theorem of Lov\'asz on covers in $r$-partite hypergraphs. \emph{Combinatorica}, 16(2):149--174, 1996. \href{https://doi.org/10.1007/BF01844843}{doi:10.1007/BF01844843}.
+\bibitem{ortharrays} J. Bierbrauer, K. Gopalakrishnan, and D. R. Stinson. Orthogonal arrays, resilient functions, error-correcting codes, and linear programming bounds. \emph{SIAM Journal on Discrete Mathematics}, 9(3):424--452, 1996. \href{https://doi.org/10.1137/S0895480194270950}{doi:10.1137/S0895480194270950}.
+\bibitem{schrijver} A. Schrijver. \emph{Combinatorial Optimization: Polyhedra and Efficiency}. Algorithms and Combinatorics 24, Springer, 2003. \href{https://dare.uva.nl/id/e5850ee5-2229-4952-871d-70d6f0a6bc62}{University of Amsterdam record}.
+\bibitem{chvatal} V. Chv\'atal. A greedy heuristic for the set-covering problem. \emph{Mathematics of Operations Research}, 4(3):233--235, 1979. \href{https://doi.org/10.1287/moor.4.3.233}{doi:10.1287/moor.4.3.233}.
+\bibitem{dinurhyper} I. Dinur, V. Guruswami, S. Khot, and O. Regev. A new multilayered PCP and the hardness of hypergraph vertex cover. \emph{SIAM Journal on Computing}, 34(5):1129--1146, 2005. \href{https://doi.org/10.1137/S0097539704443057}{doi:10.1137/S0097539704443057}.
+\bibitem{khotregev} S. Khot and O. Regev. Vertex cover might be hard to approximate to within $2-\varepsilon$. \emph{Journal of Computer and System Sciences}, 74(3):335--349, 2008. \href{https://doi.org/10.1016/j.jcss.2007.06.019}{doi:10.1016/j.jcss.2007.06.019}.
+\bibitem{kms1} S. Khot, D. Minzer, and M. Safra. On independent sets, 2-to-2 games and Grassmann graphs. \emph{Theory of Computing}, 21(10):1--55, 2025. \href{https://doi.org/10.4086/toc.2025.v021a010}{doi:10.4086/toc.2025.v021a010}.
+\bibitem{kms2} S. Khot, D. Minzer, and M. Safra. Pseudorandom sets in Grassmann graph have near-perfect expansion. \emph{Annals of Mathematics}, 198(1):1--92, 2023. \href{https://doi.org/10.4007/annals.2023.198.1.1}{doi:10.4007/annals.2023.198.1.1}.
+\bibitem{dinursteurer} I. Dinur and D. Steurer. Analytical approach to parallel repetition. ACM STOC, pp. 624--633, 2014. \href{https://doi.org/10.1145/2591796.2591884}{doi:10.1145/2591796.2591884}.
+\bibitem{jansen} B. M. P. Jansen. On structural parameterizations of hitting set: hitting paths in graphs using 2-SAT. \emph{Journal of Graph Algorithms and Applications}, 21(2):219--243, 2017. \href{https://doi.org/10.7155/jgaa.00413}{doi:10.7155/jgaa.00413}.
+\bibitem{liebchen} C. Liebchen, M. E. L\"ubbecke, R. H. M\"ohring, and S. Stiller. The concept of recoverable robustness, linear programming recovery, and railway applications. \emph{Robust and Online Large-Scale Optimization}, LNCS 5868, pp. 1--27, 2009. \href{https://doi.org/10.1007/978-3-642-05465-5_1}{doi:10.1007/978-3-642-05465-5\_1}.
+\bibitem{busing} C. B\"using. The exact subgraph recoverable robust shortest path problem. \emph{Robust and Online Large-Scale Optimization}, LNCS 5868, pp. 231--248, 2009. \href{https://doi.org/10.1007/978-3-642-05465-5_9}{doi:10.1007/978-3-642-05465-5\_9}.
+\bibitem{kadapt} G. A. Hanasusanto, D. Kuhn, and W. Wiesemann. $K$-adaptability in two-stage robust binary programming. \emph{Operations Research}, 63(4):877--891, 2015. \href{https://doi.org/10.1287/opre.2015.1392}{doi:10.1287/opre.2015.1392}.
+\bibitem{selinger} P. G. Selinger, M. M. Astrahan, D. D. Chamberlin, R. A. Lorie, and T. G. Price. Access path selection in a relational database management system. ACM SIGMOD, pp. 23--34, 1979. \href{https://doi.org/10.1145/582095.582099}{doi:10.1145/582095.582099}.
+\bibitem{eddies} R. Avnur and J. M. Hellerstein. Eddies: continuously adaptive query processing. ACM SIGMOD, pp. 261--272, 2000. \href{https://doi.org/10.1145/342009.335420}{doi:10.1145/342009.335420}.
+\bibitem{udl} A. Mattoccia. Universal Database Layer: From Gigabytes to Virtual Exabytes. Scientific preprint v1.3, Zenodo, 2026. \href{https://doi.org/10.5281/zenodo.24756551}{doi:10.5281/zenodo.24756551}.
+\end{thebibliography}
+
+
+\end{document}

@@ -1,0 +1,155 @@
+{
+  "status": "PASS",
+  "history_checks": {
+    "partition_horizon_cases": 118,
+    "history_evaluations": 73381,
+    "history_next_word_evaluations": 1261254,
+    "exact_rational_equalities": 354
+  },
+  "coverage_checks": {
+    "distinct_libraries": 4194564,
+    "library_budget_cases": 37749764,
+    "full_coverage_optima": 14,
+    "sharp_memory_points": 51,
+    "details": [
+      {
+        "n": 1,
+        "k": 1,
+        "b": 0,
+        "libraries": 4,
+        "threshold": 2,
+        "observed_full_coverage_min": 2,
+        "sharp_memory_points": 3
+      },
+      {
+        "n": 2,
+        "k": 1,
+        "b": 0,
+        "libraries": 256,
+        "threshold": 8,
+        "observed_full_coverage_min": 8,
+        "sharp_memory_points": 5
+      },
+      {
+        "n": 2,
+        "k": 1,
+        "b": 1,
+        "libraries": 256,
+        "threshold": 8,
+        "observed_full_coverage_min": 8,
+        "sharp_memory_points": 5
+      },
+      {
+        "n": 2,
+        "k": 2,
+        "b": 0,
+        "libraries": 256,
+        "threshold": 4,
+        "observed_full_coverage_min": 4,
+        "sharp_memory_points": 0
+      },
+      {
+        "n": 2,
+        "k": 2,
+        "b": 1,
+        "libraries": 256,
+        "threshold": 2,
+        "observed_full_coverage_min": 2,
+        "sharp_memory_points": 3
+      },
+      {
+        "n": 3,
+        "k": 1,
+        "b": 0,
+        "libraries": 4194304,
+        "threshold": 24,
+        "observed_full_coverage_min": 24,
+        "sharp_memory_points": 9
+      },
+      {
+        "n": 3,
+        "k": 1,
+        "b": 1,
+        "libraries": 4194304,
+        "threshold": 24,
+        "observed_full_coverage_min": 24,
+        "sharp_memory_points": 9
+      },
+      {
+        "n": 3,
+        "k": 1,
+        "b": 2,
+        "libraries": 4194304,
+        "threshold": 24,
+        "observed_full_coverage_min": 24,
+        "sharp_memory_points": 9
+      },
+      {
+        "n": 3,
+        "k": 2,
+        "b": 0,
+        "libraries": 4194304,
+        "threshold": 10,
+        "observed_full_coverage_min": 10,
+        "sharp_memory_points": 0
+      },
+      {
+        "n": 3,
+        "k": 2,
+        "b": 1,
+        "libraries": 4194304,
+        "threshold": 8,
+        "observed_full_coverage_min": 8,
+        "sharp_memory_points": 5
+      },
+      {
+        "n": 3,
+        "k": 2,
+        "b": 2,
+        "libraries": 4194304,
+        "threshold": 2,
+        "observed_full_coverage_min": 2,
+        "sharp_memory_points": 3
+      },
+      {
+        "n": 3,
+        "k": 3,
+        "b": 0,
+        "libraries": 4194304,
+        "threshold": 6,
+        "observed_full_coverage_min": 6,
+        "sharp_memory_points": 0
+      },
+      {
+        "n": 3,
+        "k": 3,
+        "b": 1,
+        "libraries": 4194304,
+        "threshold": 4,
+        "observed_full_coverage_min": 4,
+        "sharp_memory_points": 0
+      },
+      {
+        "n": 3,
+        "k": 3,
+        "b": 2,
+        "libraries": 4194304,
+        "threshold": 2,
+        "observed_full_coverage_min": 2,
+        "sharp_memory_points": 0
+      }
+    ]
+  },
+  "analytic_example_not_simulation": {
+    "n": 24,
+    "k": 4,
+    "T": 256,
+    "prob_all_blocks_seen": 0.9308822079646832,
+    "prob_full_path_seen": 1.5258673102480635e-05,
+    "prob_new_path_all_blocks_seen": 0.9308669492915808,
+    "prob_all_blocks_seen_given_new_path": 0.9308811533027963,
+    "expected_cumulative_block_references": 1508.7417145020654,
+    "expected_cumulative_full_path_references": 6143.953308328986
+  },
+  "scope": "Explicit nonempty contiguous segments, recurrent masks with unchanged primitive semantics, no side effects; memory counts primitive references; no wall-time claims."
+}

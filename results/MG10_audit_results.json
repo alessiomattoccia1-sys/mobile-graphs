@@ -1,0 +1,44 @@
+{
+  "uniform_affine_checks": 65808,
+  "uniform_affine_by_n": [
+    {
+      "n": 1,
+      "families": 3,
+      "uniform": 3,
+      "affine": 3
+    },
+    {
+      "n": 2,
+      "families": 15,
+      "uniform": 11,
+      "affine": 11
+    },
+    {
+      "n": 3,
+      "families": 255,
+      "uniform": 51,
+      "affine": 51
+    },
+    {
+      "n": 4,
+      "families": 65535,
+      "uniform": 307,
+      "affine": 307
+    }
+  ],
+  "uniform_affine_matches": 372,
+  "rank_matrices": 4096,
+  "rank_decisions": 16384,
+  "nonuniform_counterexample": {
+    "C": [
+      "001",
+      "010",
+      "100"
+    ],
+    "k": 3,
+    "b": 1,
+    "exact": 3,
+    "fixed": 4,
+    "candidate_libraries": 32768
+  }
+}

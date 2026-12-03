@@ -1,0 +1,48 @@
+{
+  "scope": "New MG22 checks, not MG14-MG21 archive replay",
+  "endpoint_original_objective_cases": 525,
+  "extremal": [
+    {
+      "graph_cases": 15,
+      "scenario_caps": 4,
+      "case": [
+        2,
+        2,
+        1
+      ]
+    },
+    {
+      "graph_cases": 255,
+      "scenario_caps": 8,
+      "case": [
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "graph_cases": 511,
+      "scenario_caps": 9,
+      "case": [
+        3,
+        2,
+        1
+      ]
+    },
+    {
+      "graph_cases": 511,
+      "scenario_caps": 9,
+      "case": [
+        3,
+        3,
+        2
+      ]
+    }
+  ],
+  "polyhedral_certificate_families": 26,
+  "below_threshold_binary_diamonds": 8,
+  "concentration_example": {
+    "uniform": "4/3",
+    "attained_minimum": "6/5"
+  }
+}

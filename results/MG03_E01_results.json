@@ -1,0 +1,273 @@
+{
+  "scope": "MG03 finite exhaustive checks; successful values only; synthetic domains",
+  "numpy": "2.3.5",
+  "antichains": {
+    "families": 256,
+    "ordered_pairs": 65536,
+    "distinct_survival_signatures": 20
+  },
+  "set_cover": {
+    "feasible_ordered_instances": 3375,
+    "workspace_checks": 54000
+  },
+  "exhaustive_libraries": [
+    {
+      "n": 1,
+      "candidate_macros": 2,
+      "libraries": 4,
+      "optima": [
+        {
+          "k": 1,
+          "observed": 2,
+          "formula": 2,
+          "feasible_libraries": 1
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "candidate_macros": 8,
+      "libraries": 256,
+      "optima": [
+        {
+          "k": 1,
+          "observed": 8,
+          "formula": 8,
+          "feasible_libraries": 16
+        },
+        {
+          "k": 2,
+          "observed": 4,
+          "formula": 4,
+          "feasible_libraries": 47
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "candidate_macros": 22,
+      "libraries": 4194304,
+      "optima": [
+        {
+          "k": 1,
+          "observed": 24,
+          "formula": 24,
+          "feasible_libraries": 16384
+        },
+        {
+          "k": 2,
+          "observed": 10,
+          "formula": 10,
+          "feasible_libraries": 518948
+        },
+        {
+          "k": 3,
+          "observed": 6,
+          "formula": 6,
+          "feasible_libraries": 673449
+        }
+      ]
+    }
+  ],
+  "balanced_construction": {
+    "checks": 145636,
+    "cases": [
+      {
+        "n": 1,
+        "k": 1,
+        "cost": 2,
+        "revisions": 4,
+        "successes": 3
+      },
+      {
+        "n": 2,
+        "k": 1,
+        "cost": 8,
+        "revisions": 16,
+        "successes": 9
+      },
+      {
+        "n": 2,
+        "k": 2,
+        "cost": 4,
+        "revisions": 16,
+        "successes": 9
+      },
+      {
+        "n": 3,
+        "k": 1,
+        "cost": 24,
+        "revisions": 64,
+        "successes": 27
+      },
+      {
+        "n": 3,
+        "k": 2,
+        "cost": 10,
+        "revisions": 64,
+        "successes": 27
+      },
+      {
+        "n": 3,
+        "k": 3,
+        "cost": 6,
+        "revisions": 64,
+        "successes": 27
+      },
+      {
+        "n": 4,
+        "k": 1,
+        "cost": 64,
+        "revisions": 256,
+        "successes": 81
+      },
+      {
+        "n": 4,
+        "k": 2,
+        "cost": 16,
+        "revisions": 256,
+        "successes": 81
+      },
+      {
+        "n": 4,
+        "k": 3,
+        "cost": 12,
+        "revisions": 256,
+        "successes": 81
+      },
+      {
+        "n": 4,
+        "k": 4,
+        "cost": 8,
+        "revisions": 256,
+        "successes": 81
+      },
+      {
+        "n": 5,
+        "k": 1,
+        "cost": 160,
+        "revisions": 1024,
+        "successes": 243
+      },
+      {
+        "n": 5,
+        "k": 2,
+        "cost": 32,
+        "revisions": 1024,
+        "successes": 243
+      },
+      {
+        "n": 5,
+        "k": 3,
+        "cost": 18,
+        "revisions": 1024,
+        "successes": 243
+      },
+      {
+        "n": 5,
+        "k": 4,
+        "cost": 14,
+        "revisions": 1024,
+        "successes": 243
+      },
+      {
+        "n": 5,
+        "k": 5,
+        "cost": 10,
+        "revisions": 1024,
+        "successes": 243
+      },
+      {
+        "n": 6,
+        "k": 1,
+        "cost": 384,
+        "revisions": 4096,
+        "successes": 729
+      },
+      {
+        "n": 6,
+        "k": 2,
+        "cost": 48,
+        "revisions": 4096,
+        "successes": 729
+      },
+      {
+        "n": 6,
+        "k": 3,
+        "cost": 24,
+        "revisions": 4096,
+        "successes": 729
+      },
+      {
+        "n": 6,
+        "k": 4,
+        "cost": 20,
+        "revisions": 4096,
+        "successes": 729
+      },
+      {
+        "n": 6,
+        "k": 5,
+        "cost": 16,
+        "revisions": 4096,
+        "successes": 729
+      },
+      {
+        "n": 6,
+        "k": 6,
+        "cost": 12,
+        "revisions": 4096,
+        "successes": 729
+      },
+      {
+        "n": 7,
+        "k": 1,
+        "cost": 896,
+        "revisions": 16384,
+        "successes": 2187
+      },
+      {
+        "n": 7,
+        "k": 2,
+        "cost": 88,
+        "revisions": 16384,
+        "successes": 2187
+      },
+      {
+        "n": 7,
+        "k": 3,
+        "cost": 40,
+        "revisions": 16384,
+        "successes": 2187
+      },
+      {
+        "n": 7,
+        "k": 4,
+        "cost": 26,
+        "revisions": 16384,
+        "successes": 2187
+      },
+      {
+        "n": 7,
+        "k": 5,
+        "cost": 22,
+        "revisions": 16384,
+        "successes": 2187
+      },
+      {
+        "n": 7,
+        "k": 6,
+        "cost": 18,
+        "revisions": 16384,
+        "successes": 2187
+      },
+      {
+        "n": 7,
+        "k": 7,
+        "cost": 14,
+        "revisions": 16384,
+        "successes": 2187
+      }
+    ]
+  }
+}

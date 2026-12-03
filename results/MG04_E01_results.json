@@ -1,0 +1,175 @@
+{
+  "scope": "Finite synthetic MG04 checks; no general empirical performance or novelty claim",
+  "exact_optimization_suites": [
+    {
+      "name": "binary chain n=3",
+      "full_family_paths": 8,
+      "rows": [
+        {
+          "k": 1,
+          "factorization_assignments": 256,
+          "balanced_exact": 51,
+          "lower_bound_tight": 255,
+          "families": 255,
+          "full_family": {
+            "optimum": 24,
+            "fixed_cost": 24,
+            "lower_bound": "24",
+            "balanced": true
+          },
+          "first_fixed_partition_counterexample": null
+        },
+        {
+          "k": 2,
+          "factorization_assignments": 65536,
+          "balanced_exact": 51,
+          "lower_bound_tight": 79,
+          "families": 255,
+          "full_family": {
+            "optimum": 10,
+            "fixed_cost": 10,
+            "lower_bound": "10",
+            "balanced": true
+          },
+          "first_fixed_partition_counterexample": null
+        },
+        {
+          "k": 3,
+          "factorization_assignments": 390625,
+          "balanced_exact": 51,
+          "lower_bound_tight": 255,
+          "families": 255,
+          "full_family": {
+            "optimum": 6,
+            "fixed_cost": 6,
+            "lower_bound": "6",
+            "balanced": true
+          },
+          "first_fixed_partition_counterexample": null
+        }
+      ]
+    },
+    {
+      "name": "complete layered DAG 1-2-2-1",
+      "full_family_paths": 4,
+      "rows": [
+        {
+          "k": 1,
+          "factorization_assignments": 16,
+          "balanced_exact": 11,
+          "lower_bound_tight": 15,
+          "families": 15,
+          "full_family": {
+            "optimum": 12,
+            "fixed_cost": 12,
+            "lower_bound": "12",
+            "balanced": true
+          },
+          "first_fixed_partition_counterexample": null
+        },
+        {
+          "k": 2,
+          "factorization_assignments": 256,
+          "balanced_exact": 11,
+          "lower_bound_tight": 11,
+          "families": 15,
+          "full_family": {
+            "optimum": 10,
+            "fixed_cost": 10,
+            "lower_bound": "10",
+            "balanced": true
+          },
+          "first_fixed_partition_counterexample": null
+        },
+        {
+          "k": 3,
+          "factorization_assignments": 625,
+          "balanced_exact": 11,
+          "lower_bound_tight": 15,
+          "families": 15,
+          "full_family": {
+            "optimum": 8,
+            "fixed_cost": 8,
+            "lower_bound": "8",
+            "balanced": true
+          },
+          "first_fixed_partition_counterexample": null
+        }
+      ]
+    },
+    {
+      "name": "asymmetric internally disjoint branches",
+      "full_family_paths": 8,
+      "rows": [
+        {
+          "k": 1,
+          "factorization_assignments": 256,
+          "balanced_exact": 42,
+          "lower_bound_tight": 255,
+          "families": 255,
+          "full_family": {
+            "optimum": 24,
+            "fixed_cost": 24,
+            "lower_bound": "24",
+            "balanced": false
+          },
+          "first_fixed_partition_counterexample": null
+        },
+        {
+          "k": 2,
+          "factorization_assignments": 65536,
+          "balanced_exact": 42,
+          "lower_bound_tight": 143,
+          "families": 255,
+          "fixed_partition_strictly_suboptimal": 53,
+          "full_family": {
+            "optimum": 12,
+            "fixed_cost": 15,
+            "lower_bound": "12",
+            "balanced": false
+          },
+          "first_fixed_partition_counterexample": {
+            "family_mask": 53,
+            "optimum": 8,
+            "fixed_cost": 9,
+            "lower_bound": "8"
+          }
+        },
+        {
+          "k": 3,
+          "factorization_assignments": 390625,
+          "balanced_exact": 42,
+          "lower_bound_tight": 255,
+          "families": 255,
+          "full_family": {
+            "optimum": 10,
+            "fixed_cost": 10,
+            "lower_bound": "10",
+            "balanced": false
+          },
+          "first_fixed_partition_counterexample": null
+        }
+      ]
+    }
+  ],
+  "linear_code_suite": {
+    "n": 4,
+    "subspaces": 67,
+    "by_dimension": {
+      "0": 1,
+      "1": 15,
+      "2": 35,
+      "3": 15,
+      "4": 1
+    },
+    "rank_formula_checks": 268,
+    "note": "Projection/rank and bound checks, not independent exhaustive library optimization."
+  },
+  "totals": {
+    "families": 1575,
+    "factorization_assignments": 913731,
+    "balanced_exact": 312,
+    "lower_bound_tight": 1283,
+    "fixed_partition_strictly_suboptimal": 53
+  }
+}
